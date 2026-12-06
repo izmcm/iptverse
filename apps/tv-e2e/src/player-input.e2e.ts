@@ -69,9 +69,20 @@ test('picture clicks and Space after seeking toggle playback without activating 
     await expect(video).toHaveJSProperty('paused', true);
     await page.keyboard.press('Home');
     await expect(slider).toHaveValue('0');
-    // Right scrubs 10 seconds, like the +10 button.
+    // Right scrubs 10 seconds, like the +10 button; quick presses add up on
+    // the bar and the video seeks once, after they stop.
     await page.keyboard.press('ArrowRight');
     await expect(slider).toHaveValue('10');
+    await page.keyboard.press('ArrowRight');
+    await expect(slider).toHaveValue('20');
+    expect(
+        await video.evaluate((element: HTMLVideoElement) => element.currentTime)
+    ).toBeLessThan(1);
+    await expect
+        .poll(() =>
+            video.evaluate((element: HTMLVideoElement) => element.currentTime)
+        )
+        .toBeGreaterThanOrEqual(19.9);
     await page.keyboard.press('Space');
     await expect(video).toHaveJSProperty('paused', false);
 });

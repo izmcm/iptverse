@@ -1,4 +1,4 @@
-import { useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { TvIcon } from '@iptvnator/tv/ui';
 import { episodeCode, mediaTitle, type Media } from '@iptvnator/tv/util';
 import type { TvModel } from './use-tv';
@@ -15,6 +15,50 @@ export function playerTime(seconds: number) {
     const m = Math.floor((s % 3600) / 60);
     const ss = String(s % 60).padStart(2, '0');
     return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+
+/** Presses closer than this count as one hold, repeated by the remote or not. */
+const HOLD_GAP = 500;
+/** The video seeks once the viewer stops pressing for this long. */
+const SETTLE = 700;
+
+/**
+ * Left/Right on the progress bar move a preview position on the bar; the
+ * video seeks (and the position is saved) once, after the presses stop, so
+ * scrubbing does not buffer and save at every step. The longer a hold lasts,
+ * the bigger each step: 10 s, 30 s, 1 min, then 2 min. Enter seeks at once.
+ */
+function useScrub(tv: TvModel, position: number, duration: number) {
+    const [target, setTarget] = useState<number>();
+    const run = useRef({
+        start: 0,
+        last: 0,
+        target: undefined as number | undefined,
+    });
+    const timer = useRef<ReturnType<typeof setTimeout>>();
+    useEffect(() => () => clearTimeout(timer.current), []);
+    const commit = () => {
+        clearTimeout(timer.current);
+        const to = run.current.target;
+        run.current.target = undefined;
+        setTarget(undefined);
+        if (to !== undefined) tv.player.current?.seekTo(to);
+    };
+    const nudge = (direction: 1 | -1) => {
+        const now = Date.now();
+        const r = run.current;
+        if (now - r.last >= HOLD_GAP) r.start = now;
+        r.last = now;
+        const held = now - r.start;
+        const step =
+            held < 800 ? 10 : held < 2000 ? 30 : held < 4000 ? 60 : 120;
+        const next = (r.target ?? position) + direction * step;
+        r.target = Math.max(0, duration ? Math.min(duration, next) : next);
+        setTarget(r.target);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(commit, SETTLE);
+    };
+    return { target, nudge, commit };
 }
 
 function heading(current: Media) {
@@ -70,7 +114,8 @@ export function PlayerChrome({
         : 0;
     const position = element?.currentTime ?? 0;
     const saved = tv.data.favorites.some((item) => item.id === current?.id);
-    const scrubStart = useRef(0);
+    const scrub = useScrub(tv, position, duration);
+    const shown = scrub.target ?? position;
     return (
         <div
             class={`player-controls ${visible || tv.error ? '' : 'dormant'}`}
@@ -183,9 +228,9 @@ export function PlayerChrome({
                             step="any"
                             min="0"
                             max={duration}
-                            value={position}
+                            value={shown}
                             style={{
-                                '--progress': `${duration ? (position / duration) * 100 : 0}%`,
+                                '--progress': `${duration ? (shown / duration) * 100 : 0}%`,
                             }}
                             onInput={(e) =>
                                 tv.player.current?.seekTo(
@@ -193,23 +238,24 @@ export function PlayerChrome({
                                 )
                             }
                             onKeyDown={(e) => {
-                                // Left/Right scrub like the ±10 buttons and
-                                // speed up while held: 10 s, 30 s, then 60 s.
+                                if (
+                                    e.keyCode === 13 &&
+                                    scrub.target !== undefined
+                                ) {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    scrub.commit();
+                                    return;
+                                }
                                 if (e.keyCode !== 37 && e.keyCode !== 39)
                                     return;
                                 e.preventDefault();
                                 e.stopPropagation();
-                                if (!e.repeat) scrubStart.current = Date.now();
-                                const held = Date.now() - scrubStart.current;
-                                const step =
-                                    held < 1000 ? 10 : held < 3000 ? 30 : 60;
-                                tv.player.current?.seek(
-                                    e.keyCode === 39 ? step : -step
-                                );
+                                scrub.nudge(e.keyCode === 39 ? 1 : -1);
                             }}
                         />
                         <span class="player-time">
-                            {playerTime(position)} / {playerTime(duration)}
+                            {playerTime(shown)} / {playerTime(duration)}
                         </span>
                     </div>
                 ) : null}

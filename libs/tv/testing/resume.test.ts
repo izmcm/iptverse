@@ -160,7 +160,7 @@ test('failed resume preserves the old position; stop cancels retries before anot
     }
 });
 test('explicit positive timeline seeks use the same confirmed retry and live never restores', async (t) => {
-    t.mock.timers.enable({ apis: ['Date', 'setInterval'] });
+    t.mock.timers.enable({ apis: ['Date', 'setInterval', 'setTimeout'] });
     const f = fixture();
     try {
         await f.player.play(f.item, { url: 'https://media.example/vod' }, 0);
@@ -176,6 +176,7 @@ test('explicit positive timeline seeks use the same confirmed retry and live nev
         t.mock.timers.tick(1000);
         f.state.seeking = false;
         f.emit('seeked');
+        t.mock.timers.tick(2000);
         assert.equal(f.saved.at(-1)?.seconds, 1200);
         f.player.stop();
         f.state.time = 0;

@@ -30,6 +30,8 @@ export class NativePlayer {
         failed: boolean;
     };
     private restoreTimer?: ReturnType<typeof setInterval>;
+    /** Saves after a seek once the position stays put; see `seeked`. */
+    private settleTimer?: ReturnType<typeof setTimeout>;
     private generation = 0;
     private detachHls?: () => void;
     private handlers: Record<string, () => void>;
@@ -70,7 +72,10 @@ export class NativePlayer {
             progress: () => this.tryRestore(),
             seeked: () => {
                 this.tryRestore(true);
-                this.persist();
+                // Quick ±10 presses seek several times; save the place the
+                // viewer settles on, not every step on the way there.
+                clearTimeout(this.settleTimer);
+                this.settleTimer = setTimeout(() => this.persist(), 2000);
                 this.changed();
             },
             pause: () => {
@@ -197,6 +202,7 @@ export class NativePlayer {
     stop() {
         this.detachHls?.();
         this.detachHls = undefined;
+        clearTimeout(this.settleTimer);
         this.persist();
         this.cancelRestore();
         this.item = undefined;
@@ -223,7 +229,8 @@ export class NativePlayer {
         else this.pause();
     }
     seek(delta: number) {
-        this.seekTo(this.video.currentTime + delta);
+        // A seek still under way counts, so quick presses add up.
+        this.seekTo((this.restore?.target ?? this.video.currentTime) + delta);
     }
     seekTo(seconds: number) {
         if (
