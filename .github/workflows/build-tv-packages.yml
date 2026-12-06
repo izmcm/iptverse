@@ -94,6 +94,13 @@ jobs:
                       commit -qm "TV app ${REVISION}"
                   git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
 
+            - name: Upload artifacts
+              uses: actions/upload-artifact@v7
+              with:
+                  name: tv-packages-tv-app
+                  path: out/
+                  if-no-files-found: error
+
     # A closed pull request no longer needs its development build.
     remove-pr-build:
         if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
@@ -107,13 +114,6 @@ jobs:
               run: |
                   gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/tv-live-pr-${{ github.event.number }}" \
                     || echo "No development build to remove."
-
-            - name: Upload artifacts
-              uses: actions/upload-artifact@v7
-              with:
-                  name: tv-packages-tv-app
-                  path: out/
-                  if-no-files-found: error
 
     apk:
         # Pull requests only publish the live app; packages come from master.
@@ -221,7 +221,9 @@ jobs:
                   REPO: ${{ github.repository }}
                   SHA: ${{ github.sha }}
               run: |
-                  ls -l out
+                  # Every package must be here; a missing one fails instead of
+                  # leaving an old file in the release.
+                  ls -l out/IPTVnator-TV.wgt out/IPTVnator-TV.ipk out/IPTVnator-TV.apk out/IPTVnator-Full.apk
                   NOTES="Rolling build of the TV app from ${SHA:0:7}.
                   - Samsung: IPTVnator-TV.wgt, install with Apps2Samsung (Advanced options > Custom WGT).
                   - LG: IPTVnator-TV.ipk, install in developer mode.
