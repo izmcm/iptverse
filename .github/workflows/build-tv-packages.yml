@@ -8,12 +8,16 @@ name: Build TV packages
 #   IPTVnator-Full.apk Fire TV / Android TV, the full web app (desktop interface)
 # Both APKs embed the backend, have different package IDs and install side by side.
 # Pushes to master also publish the TV app to the `tv-live` branch; installed
-# TV apps download it by themselves (see apps/tv/loader.js).
+# TV apps download it by themselves (see apps/tv/loader.js). Pull requests from
+# this repository only publish `tv-live-pr-<number>`, which a TV follows with
+# Settings > About > Development updates, and remove it when they close.
 
 on:
     push:
         branches:
             - master
+    pull_request:
+        types: [opened, synchronize, reopened, closed]
     workflow_dispatch:
 
 concurrency:
@@ -28,6 +32,11 @@ env:
 
 jobs:
     tv-app:
+        # Fork pull requests cannot push a tv-live-pr branch.
+        if: >-
+            github.event_name != 'pull_request' ||
+            (github.event.action != 'closed' &&
+            github.event.pull_request.head.repo.full_name == github.repository)
         runs-on: ubuntu-latest
         permissions:
             contents: write
@@ -64,21 +73,37 @@ jobs:
             # Installed TV apps read version.json and download app.js only
             # when its build (the commit time) is newer than theirs.
             - name: Publish the live TV app
-              if: github.ref == 'refs/heads/master'
+              if: github.ref == 'refs/heads/master' || github.event_name == 'pull_request'
               env:
                   GH_TOKEN: ${{ github.token }}
+                  BRANCH: ${{ github.event_name == 'pull_request' && format('tv-live-pr-{0}', github.event.number) || 'tv-live' }}
+                  REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
               run: |
                   mkdir live
                   cp dist/apps/tv/assets/*.js live/app.js
                   printf '{"build":%s,"revision":"%s"}\n' \
-                      "$(git log -1 --format=%ct)" "$GITHUB_SHA" > live/version.json
+                      "$(git log -1 --format=%ct)" "$REVISION" > live/version.json
                   cd live
-                  git init -q -b tv-live
+                  git init -q -b "$BRANCH"
                   git add app.js version.json
                   git -c user.name='github-actions[bot]' \
                       -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-                      commit -qm "TV app ${GITHUB_SHA}"
-                  git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" tv-live
+                      commit -qm "TV app ${REVISION}"
+                  git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
+
+    # A closed pull request no longer needs its development build.
+    remove-pr-build:
+        if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - name: Delete tv-live-pr-${{ github.event.number }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/tv-live-pr-${{ github.event.number }}" \
+                    || echo "No development build to remove."
 
             - name: Upload artifacts
               uses: actions/upload-artifact@v7
@@ -88,6 +113,8 @@ jobs:
                   if-no-files-found: error
 
     apk:
+        # Pull requests only publish the live app; packages come from master.
+        if: github.event_name != 'pull_request'
         runs-on: ubuntu-latest
         strategy:
             fail-fast: false
@@ -170,6 +197,7 @@ jobs:
                   if-no-files-found: error
 
     release:
+        if: github.event_name != 'pull_request'
         needs: [tv-app, apk]
         runs-on: ubuntu-latest
         permissions:

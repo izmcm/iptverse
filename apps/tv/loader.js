@@ -1,11 +1,12 @@
 /*
  * IPTVnator TV loader (Samsung, LG and the Fire TV APK). It runs the newest
- * app this TV has: the build packaged with the app, or a newer one it
- * downloaded earlier.
+ * app this TV has: the build packaged with the app, or one it downloaded.
  *
- * - After the app shows, it reads a tiny version.json from the fork's
- *   `tv-live` branch (published from master only) and downloads app.js only
- *   when that build is newer. The download is used from the next launch on.
+ * - After the app shows, it reads a tiny version.json from the fork and
+ *   downloads app.js only when that build differs: newer on `tv-live`
+ *   (published from master), any other build on `tv-live-pr-<n>` when
+ *   Settings > About > Development updates follows pull request n. A
+ *   download runs from the next launch, or at once from that setting.
  * - A downloaded build that shows nothing within 15 s, or that did not show
  *   last time, is marked bad: the TV reloads with the packaged build and never
  *   downloads that build again.
@@ -17,11 +18,13 @@
  * needs a reinstall; this only replaces the JavaScript bundle.
  */
 (function () {
-    var LIVE = 'https://raw.githubusercontent.com/izmcm/iptvnator/tv-live/';
+    var ROOT = 'https://raw.githubusercontent.com/izmcm/iptvnator/';
     var BUNDLED = { src: __BUNDLED_SRC__, build: __BUNDLED_BUILD__ };
     var KEY = 'iptvnator-tv-live';
     var BAD = 'iptvnator-tv-live-bad';
     var TRIAL = 'iptvnator-tv-live-trial';
+    /** '' follows master; a pull request number follows that PR. */
+    var CHANNEL = 'iptvnator-tv-live-channel';
 
     function get(key) {
         try {
@@ -41,6 +44,7 @@
     }
 
     var updatable = location.protocol === 'file:' || !!window.__tvShellBackend;
+    var channel = get(CHANNEL) || '';
     var trial = get(TRIAL);
     if (trial) {
         // The previous launch ran this build and it never showed.
@@ -56,7 +60,10 @@
     }
     if (
         live &&
-        (!updatable || live.build <= BUNDLED.build || live.build === bad)
+        (!updatable ||
+            (live.channel || '') !== channel ||
+            live.build === bad ||
+            (!channel && live.build <= BUNDLED.build))
     ) {
         set(KEY, null);
         live = null;
@@ -71,6 +78,71 @@
         script.src = BUNDLED.src;
     }
     document.head.appendChild(script);
+
+    function load(url, done) {
+        var request = new XMLHttpRequest();
+        request.open('GET', url);
+        request.timeout = 60000;
+        request.onload = function () {
+            done(request.status === 200 ? request.responseText : null);
+        };
+        request.onerror = request.ontimeout = function () {
+            done(null);
+        };
+        request.send();
+    }
+    /**
+     * Downloads the build `follow` points at when this TV should switch to it;
+     * done('updated' | 'current' | 'failed').
+     */
+    function check(follow, done) {
+        var base = ROOT + (follow ? 'tv-live-pr-' + follow : 'tv-live') + '/';
+        load(base + 'version.json?t=' + Date.now(), function (text) {
+            var remote;
+            try {
+                remote = JSON.parse(text);
+            } catch (e) {
+                remote = null;
+            }
+            if (!remote || typeof remote.build !== 'number')
+                return done('failed');
+            var wanted =
+                follow !== channel
+                    ? true
+                    : follow
+                      ? remote.build !== running
+                      : remote.build > running;
+            if (!wanted || remote.build === bad) return done('current');
+            load(base + 'app.js?build=' + remote.build, function (code) {
+                if (!code || code.length < 10000) return done('failed');
+                var saved = set(
+                    KEY,
+                    JSON.stringify({
+                        build: remote.build,
+                        revision: remote.revision,
+                        channel: follow,
+                        code: code,
+                    })
+                );
+                if (!saved) set(KEY, null);
+                done(saved ? 'updated' : 'failed');
+            });
+        });
+    }
+
+    /** Read by Settings > About > Development updates. */
+    window.__tvLive = {
+        updatable: updatable,
+        channel: channel,
+        build: running,
+        revision: live ? live.revision : '',
+        /** Follows pull request `follow` ('' for master) and downloads its build. */
+        follow: function (follow, done) {
+            if (!updatable) return done('failed');
+            set(CHANNEL, follow || null);
+            check(follow || '', done);
+        },
+    };
     if (!updatable) return;
 
     var waited = 0;
@@ -79,7 +151,9 @@
         if (root && root.childElementCount) {
             clearInterval(watch);
             set(TRIAL, null);
-            setTimeout(check, 5000);
+            setTimeout(function () {
+                check(channel, function () {});
+            }, 5000);
         } else if ((waited += 500) >= 15000) {
             clearInterval(watch);
             if (!live) return;
@@ -89,37 +163,4 @@
             location.reload();
         }
     }, 500);
-
-    function load(url, done) {
-        var request = new XMLHttpRequest();
-        request.open('GET', url);
-        request.timeout = 60000;
-        request.onload = function () {
-            if (request.status === 200) done(request.responseText);
-        };
-        request.send();
-    }
-    function check() {
-        load(LIVE + 'version.json?t=' + Date.now(), function (text) {
-            var remote;
-            try {
-                remote = JSON.parse(text);
-            } catch (e) {
-                return;
-            }
-            if (!(remote.build > running) || remote.build === bad) return;
-            load(LIVE + 'app.js?build=' + remote.build, function (code) {
-                if (code.length < 10000) return;
-                var saved = set(
-                    KEY,
-                    JSON.stringify({
-                        build: remote.build,
-                        revision: remote.revision,
-                        code: code,
-                    })
-                );
-                if (!saved) set(KEY, null);
-            });
-        });
-    }
 })();

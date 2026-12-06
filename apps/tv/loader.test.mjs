@@ -8,7 +8,7 @@ const source = readFileSync(new URL('./loader.js', import.meta.url), 'utf8')
     .join('"./assets/app.js"')
     .split('__BUNDLED_BUILD__')
     .join('100');
-const LIVE = 'https://raw.githubusercontent.com/izmcm/iptvnator/tv-live/';
+const ROOT = 'https://raw.githubusercontent.com/izmcm/iptvnator/';
 const app = (label) =>
     `document.getElementById('app').textContent = ''; ` +
     `document.getElementById('app').appendChild(document.createElement('main')).id = '${label}';` +
@@ -53,11 +53,10 @@ function launch(storage = {}, remote = {}) {
             this.url = url;
         }
         send() {
-            requests.push(this.url);
-            const name = this.url.slice(LIVE.length).split('?')[0];
-            if (!(name in remote)) return;
-            this.status = 200;
-            this.responseText = remote[name];
+            const name = this.url.slice(ROOT.length).split('?')[0];
+            requests.push(name);
+            this.status = name in remote ? 200 : 404;
+            this.responseText = remote[name] ?? '';
             this.onload();
         }
     };
@@ -82,8 +81,8 @@ test('without a download the packaged bundle runs and nothing is fetched until i
 
 test('a newer remote build is downloaded once the app shows, and used from the next launch', () => {
     const remote = {
-        'version.json': JSON.stringify({ build: 200, revision: 'abc' }),
-        'app.js': app('v200'),
+        'tv-live/version.json': JSON.stringify({ build: 200, revision: 'abc' }),
+        'tv-live/app.js': app('v200'),
     };
     const first = launch({}, remote);
     first.window.document
@@ -101,10 +100,7 @@ test('a newer remote build is downloaded once the app shows, and used from the n
     next.tick();
     next.tick();
     // Same build remotely: only version.json is read, app.js is not downloaded again.
-    assert.deepEqual(
-        next.requests.map((url) => url.slice(LIVE.length).split('?')[0]),
-        ['version.json']
-    );
+    assert.deepEqual(next.requests, ['tv-live/version.json']);
     assert.equal(
         next.window.localStorage.getItem('iptvnator-tv-live-trial'),
         null
@@ -124,7 +120,10 @@ test('a downloaded build that shows nothing falls back to the packaged one and i
 
     const again = launch(
         { 'iptvnator-tv-live-bad': '200' },
-        { 'version.json': JSON.stringify({ build: 200 }), 'app.js': app('x') }
+        {
+            'tv-live/version.json': JSON.stringify({ build: 200 }),
+            'tv-live/app.js': app('x'),
+        }
     );
     again.window.document
         .getElementById('app')
@@ -147,4 +146,50 @@ test('a build that did not show last launch is skipped; an older download is dro
     const older = launch({ 'iptvnator-tv-live': stored(50, 'v50') });
     assert.equal(older.script.getAttribute('src'), './assets/app.js');
     assert.equal(older.window.localStorage.getItem('iptvnator-tv-live'), null);
+});
+
+test('following a pull request downloads its build even when older, and turning it off follows master', () => {
+    const remote = {
+        'tv-live-pr-7/version.json': JSON.stringify({
+            build: 50,
+            revision: 'pr7',
+        }),
+        'tv-live-pr-7/app.js': app('pr7'),
+    };
+    const tv = launch({}, remote);
+    const results = [];
+    tv.window.__tvLive.follow('7', (result) => results.push(result));
+    assert.deepEqual(results, ['updated']);
+    assert.equal(
+        tv.window.localStorage.getItem('iptvnator-tv-live-channel'),
+        '7'
+    );
+
+    const next = launch(
+        {
+            'iptvnator-tv-live':
+                tv.window.localStorage.getItem('iptvnator-tv-live'),
+            'iptvnator-tv-live-channel': '7',
+        },
+        remote
+    );
+    assert.equal(next.script.getAttribute('src'), null);
+    assert.equal(next.window.__tvLive.channel, '7');
+    assert.equal(next.window.__tvLive.revision, 'pr7');
+    next.window.__tvLive.follow('7', (result) => results.push(result));
+    assert.equal(results.at(-1), 'current');
+    next.window.__tvLive.follow('8', (result) => results.push(result));
+    assert.equal(results.at(-1), 'failed');
+
+    next.window.__tvLive.follow('', (result) => results.push(result));
+    assert.equal(
+        next.window.localStorage.getItem('iptvnator-tv-live-channel'),
+        null
+    );
+    // The pull request build is dropped on the next launch: master runs.
+    const master = launch({
+        'iptvnator-tv-live':
+            next.window.localStorage.getItem('iptvnator-tv-live'),
+    });
+    assert.equal(master.script.getAttribute('src'), './assets/app.js');
 });
