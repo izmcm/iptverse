@@ -200,7 +200,7 @@ coverage is in scope, it generates the same report as `coverage:ci` and shows
 changed lines with missing line or branch coverage before enforcing the coverage
 ratchets. Use those findings to fill missing test scenarios before review. The
 [coverage contract](../architecture/validation-map.md#coverage-tiers) describes
-the coverage checks and the Codecov statuses calculated after upload in CI.
+the coverage checks and the coverage summary CI writes on each run.
 If Playwright's Chromium is missing, run `pnpm exec playwright install chromium`
 and rerun the command.
 

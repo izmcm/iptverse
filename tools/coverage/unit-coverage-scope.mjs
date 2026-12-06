@@ -2,7 +2,7 @@
  * Decides whether a pull request needs the Tier A unit coverage suite.
  *
  * The suite runs every Tier A project and merges one report, so it cannot run
- * a subset (the merged ratchet and Codecov baseline need every project). What
+ * a subset (the merged ratchet needs every project). What
  * it can do is not run at all when a change cannot reach any Tier A test.
  *
  * `nx affected` is not used for this decision: Tier A tests also depend on
