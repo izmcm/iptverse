@@ -7,7 +7,11 @@ const parser = createRequire(require.resolve('eslint'))('espree');
 
 export function verifyTvBundle(base) {
     const html = readFileSync(base + '/index.html', 'utf8');
-    assert.match(html, /<script defer src="\.\/assets\/[^"]+\.js"/);
+    // The app starts through tv-loader.js (apps/tv/loader.js) in real builds.
+    assert.match(
+        html,
+        /<script defer src="\.\/(?:assets\/[^"]+|tv-loader)\.js"/
+    );
     assert.doesNotMatch(html, /type="module"|modulepreload|crossorigin/);
     const scripts = readdirSync(base + '/assets').filter((file) =>
         file.endsWith('.js')

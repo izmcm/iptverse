@@ -7,6 +7,8 @@ name: Build TV packages
 #   IPTVnator-TV.apk   Fire TV / Android TV, the TV app (same as Samsung and LG)
 #   IPTVnator-Full.apk Fire TV / Android TV, the full web app (desktop interface)
 # Both APKs embed the backend, have different package IDs and install side by side.
+# Pushes to master also publish the TV app to the `tv-live` branch; installed
+# TV apps download it by themselves (see apps/tv/loader.js).
 
 on:
     push:
@@ -27,6 +29,8 @@ env:
 jobs:
     tv-app:
         runs-on: ubuntu-latest
+        permissions:
+            contents: write
         steps:
             - name: Checkout
               uses: actions/checkout@v7
@@ -56,6 +60,25 @@ jobs:
                   (cd dist/tv-tizen-input && zip -qr ../../out/IPTVnator-TV.wgt .)
                   cp dist/tv-package/*.ipk out/IPTVnator-TV.ipk
                   ls -l out
+
+            # Installed TV apps read version.json and download app.js only
+            # when its build (the commit time) is newer than theirs.
+            - name: Publish the live TV app
+              if: github.ref == 'refs/heads/master'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  mkdir live
+                  cp dist/apps/tv/assets/*.js live/app.js
+                  printf '{"build":%s,"revision":"%s"}\n' \
+                      "$(git log -1 --format=%ct)" "$GITHUB_SHA" > live/version.json
+                  cd live
+                  git init -q -b tv-live
+                  git add app.js version.json
+                  git -c user.name='github-actions[bot]' \
+                      -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                      commit -qm "TV app ${GITHUB_SHA}"
+                  git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" tv-live
 
             - name: Upload artifacts
               uses: actions/upload-artifact@v7

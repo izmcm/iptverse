@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import { resolve } from 'node:path';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { tvBuildInfo } from './build-info';
 const workspace = process.cwd();
 const paths = JSON.parse(readFileSync('tsconfig.base.json', 'utf8'))
@@ -35,11 +36,43 @@ export default defineConfig({
             closeBundle() {
                 const file = resolve(workspace, 'dist/apps/tv/index.html');
                 // Packaged file:// pages need a classic script, not a CORS module fetch.
+                const html = readFileSync(file, 'utf8')
+                    .replace(/ type="module"/g, ' defer')
+                    .replace(/ crossorigin/g, '');
+                // apps/tv/loader.js picks this bundle or a newer downloaded
+                // one; the build number is the commit time.
+                const bundle =
+                    /<script defer src="(\.\/assets\/[^"]+\.js)"><\/script>/;
+                const src = html.match(bundle)?.[1];
+                if (!src) throw new Error('TV index.html has no bundle script');
+                let build = 0;
+                try {
+                    build = Number(
+                        execFileSync('git', ['log', '-1', '--format=%ct'], {
+                            cwd: workspace,
+                            encoding: 'utf8',
+                        }).trim()
+                    );
+                } catch {
+                    // No git: never newer than a downloaded build.
+                }
+                writeFileSync(
+                    resolve(workspace, 'dist/apps/tv/tv-loader.js'),
+                    readFileSync(
+                        resolve(workspace, 'apps/tv/loader.js'),
+                        'utf8'
+                    )
+                        .split('__BUNDLED_SRC__')
+                        .join(JSON.stringify(src))
+                        .split('__BUNDLED_BUILD__')
+                        .join(String(build || 0))
+                );
                 writeFileSync(
                     file,
-                    readFileSync(file, 'utf8')
-                        .replace(/ type="module"/g, ' defer')
-                        .replace(/ crossorigin/g, '')
+                    html.replace(
+                        bundle,
+                        '<script defer src="./tv-loader.js"></script>'
+                    )
                 );
             },
         },
