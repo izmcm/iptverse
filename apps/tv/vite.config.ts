@@ -46,13 +46,17 @@ export default defineConfig({
                 const src = html.match(bundle)?.[1];
                 if (!src) throw new Error('TV index.html has no bundle script');
                 let build = 0;
+                let revision = '';
                 try {
-                    build = Number(
-                        execFileSync('git', ['log', '-1', '--format=%ct'], {
-                            cwd: workspace,
-                            encoding: 'utf8',
-                        }).trim()
-                    );
+                    const [time, hash] = execFileSync(
+                        'git',
+                        ['log', '-1', '--format=%ct %H'],
+                        { cwd: workspace, encoding: 'utf8' }
+                    )
+                        .trim()
+                        .split(' ');
+                    build = Number(time);
+                    revision = hash;
                 } catch {
                     // No git: never newer than a downloaded build.
                 }
@@ -66,6 +70,11 @@ export default defineConfig({
                         .join(JSON.stringify(src))
                         .split('__BUNDLED_BUILD__')
                         .join(String(build || 0))
+                        .split('__BUNDLED_REVISION__')
+                        .join(JSON.stringify(revision))
+                        // Only CI's package builds update themselves.
+                        .split('__TV_UPDATES__')
+                        .join(String(process.env.TV_UPDATES === 'on'))
                 );
                 writeFileSync(
                     file,

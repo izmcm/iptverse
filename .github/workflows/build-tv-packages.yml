@@ -10,7 +10,7 @@ name: Build TV packages
 # Pushes to master also publish the TV app to the `tv-live` branch; installed
 # TV apps download it by themselves (see apps/tv/loader.js). Pull requests from
 # this repository only publish `tv-live-pr-<number>`, which a TV follows with
-# Settings > About > Development updates, and remove it when they close.
+# Settings > About > Updates, and remove it when they close.
 
 on:
     push:
@@ -60,7 +60,10 @@ jobs:
               run: pnpm nx run-many -t test,typecheck -p tv,tv-tests --output-style=static
 
             # tv:package builds, verifies, stages the Tizen input and packs the LG .ipk.
+            # A production build: the packaged app updates itself.
             - name: Build packages
+              env:
+                  TV_UPDATES: 'on'
               run: pnpm nx run tv:package --output-style=static
 
             - name: Pack the Samsung widget
@@ -146,6 +149,8 @@ jobs:
 
             - name: Build and bundle the TV app
               if: matrix.variant == 'tv'
+              env:
+                  TV_UPDATES: 'on'
               run: |
                   set -euo pipefail
                   pnpm nx build tv --output-style=static

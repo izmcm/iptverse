@@ -3,11 +3,16 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { JSDOM, VirtualConsole } from 'jsdom';
 
-const source = readFileSync(new URL('./loader.js', import.meta.url), 'utf8')
-    .split('__BUNDLED_SRC__')
-    .join('"./assets/app.js"')
-    .split('__BUNDLED_BUILD__')
-    .join('100');
+const loader = (updates) =>
+    readFileSync(new URL('./loader.js', import.meta.url), 'utf8')
+        .split('__BUNDLED_SRC__')
+        .join('"./assets/app.js"')
+        .split('__BUNDLED_BUILD__')
+        .join('100')
+        .split('__BUNDLED_REVISION__')
+        .join('"packaged"')
+        .split('__TV_UPDATES__')
+        .join(String(updates));
 const ROOT = 'https://raw.githubusercontent.com/izmcm/iptvnator/';
 const app = (label) =>
     `document.getElementById('app').textContent = ''; ` +
@@ -15,7 +20,7 @@ const app = (label) =>
     ' '.repeat(10000);
 
 /** Starts the loader in a file:// page with fake timers and network. */
-function launch(storage = {}, remote = {}) {
+function launch(storage = {}, remote = {}, updates = true) {
     const reloads = [];
     const virtualConsole = new VirtualConsole();
     virtualConsole.on('jsdomError', (error) => {
@@ -60,7 +65,7 @@ function launch(storage = {}, remote = {}) {
             this.onload();
         }
     };
-    window.eval(source);
+    window.eval(loader(updates));
     const script = window.document.head.querySelector('script');
     const tick = () => {
         [...intervals.values()].forEach((fn) => fn());
@@ -192,4 +197,47 @@ test('following a pull request downloads its build even when older, and turning 
             next.window.localStorage.getItem('iptvnator-tv-live'),
     });
     assert.equal(master.script.getAttribute('src'), './assets/app.js');
+});
+
+test('automatic updates off: nothing downloads until Update now; latest only reads the version', () => {
+    const remote = {
+        'tv-live/version.json': JSON.stringify({ build: 200, revision: 'new' }),
+        'tv-live/app.js': app('v200'),
+    };
+    const tv = launch({ 'iptvnator-tv-live-auto': 'off' }, remote);
+    assert.equal(tv.window.__tvLive.auto, false);
+    assert.equal(tv.window.__tvLive.revision, 'packaged');
+    tv.window.document
+        .getElementById('app')
+        .append(tv.window.document.createElement('main'));
+    tv.tick();
+    tv.tick();
+    assert.deepEqual(tv.requests, []);
+    let seen;
+    tv.window.__tvLive.latest('', (remote) => (seen = remote));
+    assert.equal(seen.revision, 'new');
+    assert.deepEqual(tv.requests, ['tv-live/version.json']);
+    const results = [];
+    tv.window.__tvLive.follow('', (result) => results.push(result));
+    assert.deepEqual(results, ['updated']);
+    tv.window.__tvLive.setAuto(true);
+    assert.equal(
+        tv.window.localStorage.getItem('iptvnator-tv-live-auto'),
+        null
+    );
+});
+
+test('development and test builds always run their own bundle and never fetch', () => {
+    const tv = launch({ 'iptvnator-tv-live': stored(200, 'v200') }, {}, false);
+    assert.equal(tv.script.getAttribute('src'), './assets/app.js');
+    assert.equal(tv.window.__tvLive.updatable, false);
+    tv.window.document
+        .getElementById('app')
+        .append(tv.window.document.createElement('main'));
+    tv.tick();
+    tv.tick();
+    let seen = 'unset';
+    tv.window.__tvLive.latest('', (remote) => (seen = remote));
+    assert.equal(seen, null);
+    assert.deepEqual(tv.requests, []);
 });

@@ -15,7 +15,7 @@ import type { TvModel } from './use-tv';
 import { About, type TvBuildInfo } from './about';
 import { SubtitleSettings } from './subtitle-settings';
 import { RefreshSources } from './refresh-sources';
-import { DevelopmentUpdates } from './development-updates';
+import { Updates } from './updates';
 import { shellPhoneSetup } from '@iptvnator/tv/data-access';
 
 export function Settings({
@@ -147,7 +147,7 @@ export function Settings({
                         ) : id === 'about' ? (
                             <>
                                 <About build={buildInfo} />
-                                <DevelopmentUpdates />
+                                <Updates />
                             </>
                         ) : (
                             <>
