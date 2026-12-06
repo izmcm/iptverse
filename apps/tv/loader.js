@@ -12,8 +12,8 @@
  *   downloads that build again.
  *
  * vite.config.ts fills in the bundle path and build number (the commit time).
- * Packages (file://) and the APK (tvshell/tv.js sets __tvShellBackend first)
- * update; a browser or the tests load the bundle.
+ * Packages (any non-http address) and the APK (tvshell/tv.js sets
+ * __tvShellBackend first) update; a browser or the tests load the bundle.
  * ponytail: a new build that needs a new local file (icon, worker) still
  * needs a reinstall; this only replaces the JavaScript bundle.
  */
@@ -43,7 +43,10 @@
         }
     }
 
-    var updatable = location.protocol === 'file:' || !!window.__tvShellBackend;
+    // Packages are not served over http(s) (file:// on LG; Tizen's widget
+    // address differs by version); the APK is, behind tvshell/tv.js.
+    var updatable =
+        !/^https?:$/.test(location.protocol) || !!window.__tvShellBackend;
     var channel = get(CHANNEL) || '';
     var trial = get(TRIAL);
     if (trial) {

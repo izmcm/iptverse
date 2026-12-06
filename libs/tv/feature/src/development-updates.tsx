@@ -22,7 +22,17 @@ export function DevelopmentUpdates() {
     const [pullRequest, setPullRequest] = useState(live?.channel ?? '');
     const [status, setStatus] = useState('');
     const [busy, setBusy] = useState(false);
-    if (!live?.updatable) return null;
+    if (!live) return null;
+    if (!live.updatable)
+        return (
+            <section class="source-form" aria-label="Development updates">
+                <h2>Development updates</h2>
+                <p class="muted">
+                    Updates are not available here ({location.protocol}//
+                    {location.host}); they work in the installed TV apps.
+                </p>
+            </section>
+        );
     const follow = enabled ? pullRequest.replace(/\D/g, '') : '';
     return (
         <form
