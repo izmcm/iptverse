@@ -1,5 +1,5 @@
-Third-party notices for the IPTVnator TV shell
-==============================================
+Third-party notices for the IPTVerse shell
+=========================================
 
 1. NanoHTTPD 2.3.1 (org.nanohttpd:nanohttpd) - BSD 3-Clause License
 --------------------------------------------------------------------
@@ -39,7 +39,8 @@ AndroidX WebKit 1.13.0 and its AndroidX dependencies are from the Android Open
 Source Project. JSpecify annotations are from the JSpecify authors. The license
 text ships alongside this notice in APACHE-2.0.txt.
 
-3. IPTVnator TV app
--------------------
+3. IPTVerse TV app
+------------------
 
-The bundled TV app includes Preact (MIT) and hls.js (Apache License 2.0).
+The bundled TV app is based on IPTVnator (https://github.com/4gray/iptvnator,
+MIT License). It includes Preact (MIT) and hls.js (Apache License 2.0).

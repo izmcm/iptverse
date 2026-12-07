@@ -1,4 +1,6 @@
-# IPTVnator TV — a vibecoded fork
+# IPTVerse — a vibecoded IPTVnator fork
+
+![IPTVerse](apps/tv/docs/banner.png)
 
 > [!NOTE]
 > This is a personal fork **based on [IPTVnator](https://github.com/4gray/iptvnator)**
@@ -9,7 +11,7 @@
 
 An IPTV player for the TV remote. Add your own **Xtream** account or **M3U**
 playlist and watch live TV, films and series. The TV talks to the provider
-directly: there is no server to host. IPTVnator is a player; it does not
+directly: there is no server to host. IPTVerse is a player; it does not
 provide channels, playlists or subscriptions.
 
 ![Home with a featured film and poster rails](apps/tv/docs/screenshots/home.webp)
@@ -45,11 +47,11 @@ _Screenshots use fictional demo content and generated artwork._
 The newest builds are always in the
 [`tv-latest` release](https://github.com/izmcm/iptvnator/releases/tag/tv-latest).
 
-| TV                                | How to install                                                                                                                                                                                                                                                                 |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Samsung** (Tizen 5.5+, 2020 on) | Developer Mode and [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung): add `https://github.com/izmcm/iptvnator` under **Settings → Installing → Your sources**, or install `IPTVnator-TV.wgt` as a **Custom WGT**. See the [Samsung guide](apps/tv/tizen/README.md). |
-| **LG** (webOS 5+)                 | Install `IPTVnator-TV.ipk` in Developer Mode; see the [LG guide](apps/tv/README.md#lg-webos).                                                                                                                                                                                  |
-| **Fire TV / Android TV**          | In the **Downloader** app, enter **9239128**. With ADB: `adb install -r IPTVnator-TV.apk`. See the [Fire TV guide](tv-shell/README.md).                                                                                                                                        |
+| TV                                | How to install                                                                                                                                                                                                                                                             |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Samsung** (Tizen 5.5+, 2020 on) | Developer Mode and [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung): add `https://github.com/izmcm/iptvnator` under **Settings → Installing → Your sources**, or install `IPTVerse.wgt` as a **Custom WGT**. See the [Samsung guide](apps/tv/tizen/README.md). |
+| **LG** (webOS 5+)                 | Install `IPTVerse.ipk` in Developer Mode; see the [LG guide](apps/tv/README.md#lg-webos).                                                                                                                                                                                  |
+| **Fire TV / Android TV**          | In the **Downloader** app, enter the `IPTVerse.apk` release link. With ADB: `adb install -r IPTVerse.apk`. See the [Fire TV guide](tv-shell/README.md).                                                                                                                    |
 
 After the first install the app keeps itself up to date: every push to
 `master` publishes the new app, and the TV downloads it in the background
@@ -81,4 +83,5 @@ which a TV can follow from Settings → About → Updates.
 ## License
 
 [MIT](LICENSE.md), as upstream. The IPTVnator name and logo belong to the
-upstream project; see [TRADEMARK.md](TRADEMARK.md).
+upstream project ([TRADEMARK.md](TRADEMARK.md)), so this fork uses its own name
+and logo.

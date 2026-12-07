@@ -174,7 +174,7 @@ export function installTmdbFixtures(app: Express): void {
         });
         response.json({
             ...member,
-            biography: `${member.name} is a fictional performer in the IPTVnator demo catalog. All titles, roles and artwork in this profile are synthetic.`,
+            biography: `${member.name} is a fictional performer in the IPTVerse demo catalog. All titles, roles and artwork in this profile are synthetic.`,
             combined_credits: {
                 cast: entries
                     .filter((entry) =>

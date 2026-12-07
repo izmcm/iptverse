@@ -1,4 +1,4 @@
-# IPTVnator TV
+# IPTVerse
 
 <!-- impeccable:product-schema 1 -->
 
@@ -19,7 +19,7 @@ This fork only builds the TV app: Samsung (Tizen), LG (webOS) and the Fire TV
 APK, which wraps the same app.
 
 Let users browse, watch and resume their own live TV, movies and series on the
-television. IPTVnator supplies the player, not channels or subscriptions.
+television. IPTVerse supplies the player, not channels or subscriptions.
 
 ## Positioning
 
@@ -55,7 +55,7 @@ television playback, phone-assisted source entry and local viewing state.
 
 ## Brand Commitments
 
-Keep the IPTVnator identity. The maintainer prohibits decorative vertical side borders or accent
+Keep the IPTVerse identity: the violet play-and-ring mark (`apps/tv/make-icons.mjs`) and the violet accent (`--tv-accent`). The maintainer prohibits decorative vertical side borders or accent
 strips, including shadow and pseudo-element imitations.
 
 ## Evidence on Hand

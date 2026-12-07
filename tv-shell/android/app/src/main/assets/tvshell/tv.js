@@ -1,4 +1,4 @@
-// Remote bridge for the IPTVnator TV app (apps/tv) inside the Android shell.
+// Remote bridge for the IPTVerse TV app (apps/tv) inside the Android shell.
 // The TV app already handles the D-pad and OK natively, so this only turns the
 // shell's Back, Menu and media keys into the key codes the TV app knows (webOS
 // codes), and points the app at the backend embedded in the APK (/api), which

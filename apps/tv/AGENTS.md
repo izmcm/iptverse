@@ -1,4 +1,4 @@
-# IPTVnator TV
+# IPTVerse TV app
 
 The Preact/Vite client shared by Samsung Tizen, LG webOS and the Fire TV APK.
 

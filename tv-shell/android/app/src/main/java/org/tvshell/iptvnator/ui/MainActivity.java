@@ -46,7 +46,7 @@ import org.tvshell.iptvnator.server.TvShellServer;
 import java.util.Collections;
 
 /**
- * Full-screen WebView showing the bundled IPTVnator TV app from the embedded
+ * Full-screen WebView showing the bundled IPTVerse TV app from the embedded
  * server. Remote-control keys that the page cannot see as plain key events
  * (Back, Menu, media keys) are forwarded to the TV layer (tv.js).
  */
@@ -178,7 +178,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
-        s.setUserAgentString(s.getUserAgentString() + " IPTVnator/" + versionName());
+        s.setUserAgentString(s.getUserAgentString() + " IPTVerse/" + versionName());
         webView.setBackgroundColor(Color.BLACK);
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);

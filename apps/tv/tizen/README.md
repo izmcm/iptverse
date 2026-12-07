@@ -1,6 +1,6 @@
-# IPTVnator TV on a Samsung TV
+# IPTVerse on a Samsung TV
 
-IPTVnator TV is not in the Samsung store: you install it in Developer Mode
+IPTVerse is not in the Samsung store: you install it in Developer Mode
 with [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung), which signs
 it for your TV. It needs Tizen 5.5 or newer (2020 models on). The TV talks to
 Xtream and M3U providers itself; there is no server to host.
@@ -20,8 +20,8 @@ Xtream and M3U providers itself; there is no server to host.
    use **⋯ → Add TV by IP…**.
 2. Pick the app, either way:
     - **From this repository**: add `https://github.com/izmcm/iptvnator` under
-      **Settings → Installing → Your sources** and choose IPTVnator TV.
-    - **From a file**: download `IPTVnator-TV.wgt` from the
+      **Settings → Installing → Your sources** and choose IPTVerse.
+    - **From a file**: download `IPTVerse.wgt` from the
       [`tv-latest` release](https://github.com/izmcm/iptvnator/releases/tag/tv-latest),
       then under **Advanced options** turn on **Custom WGT** and choose it.
       The file is unsigned on purpose: a TV only accepts apps signed for
@@ -29,7 +29,7 @@ Xtream and M3U providers itself; there is no server to host.
 3. Install. The first time, Apps2Samsung asks you to sign in with a Samsung
    account to create your TV's certificate, then reuses it.
 
-**IPTVnator TV** appears under Apps. You install it once: it updates itself
+**IPTVerse** appears under Apps. You install it once: it updates itself
 (Settings → About → Updates), and your sources and settings stay on the TV.
 
 ## First run
@@ -52,6 +52,6 @@ Xtream and M3U providers itself; there is no server to host.
 - **Apps2Samsung does not find the TV**: check that Developer mode is on, that
   Host PC IP is the device running Apps2Samsung, and that both are on the same
   network; then restart the TV.
-- **Install fails with a certificate or signature error**: an IPTVnator TV
+- **Install fails with a certificate or signature error**: an IPTVerse
   signed with another certificate is installed. Remove it from Apps and
   install again.

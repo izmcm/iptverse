@@ -23,7 +23,7 @@
             android:layout_height="120dp"
             android:importantForAccessibility="no"
             android:scaleType="fitCenter"
-            android:src="@drawable/iptvnator_mark" />
+            android:src="@drawable/brand_mark" />
 
         <TextView
             android:layout_width="wrap_content"

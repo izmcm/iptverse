@@ -1,6 +1,6 @@
-# IPTVnator TV for Fire TV / Android TV
+# IPTVerse for Fire TV / Android TV
 
-A small Android app that runs the IPTVnator TV app (`apps/tv`, the same one
+A small Android app that runs the IPTVerse TV app (`apps/tv`, the same one
 Samsung and LG get) in a full-screen WebView. It adds what a WebView cannot do
 alone:
 
@@ -27,7 +27,7 @@ cd tv-shell/android && ./gradlew :app:assembleRelease
 It needs JDK 17+ and the Android SDK 36. Without release keys the APK is signed
 with the versioned `app/debug.keystore`, so every build from this repository
 installs over the previous one. CI builds it in the `Build TV packages`
-workflow and publishes `IPTVnator-TV.apk` in the `tv-latest` release.
+workflow and publishes `IPTVerse.apk` in the `tv-latest` release.
 
 `./gradlew :backend:check` runs the provider backend's tests on the JDK, with
 no Android device. After upgrading `iptv-playlist-parser`, regenerate the M3U
@@ -38,12 +38,12 @@ parser fixtures with `node tv-shell/tools/gen-parser-fixtures.mjs`.
 1. On the Fire TV, open **Settings → My Fire TV → Developer options** and allow
    apps from unknown sources (or _Install unknown apps → Downloader_). For ADB,
    enable _ADB debugging_ too.
-2. In the **Downloader** app, enter `9239128`, or the `IPTVnator-TV.apk` link of
-   the release. With ADB:
+2. In the **Downloader** app, enter the `IPTVerse.apk` link of the release,
+   `https://github.com/izmcm/iptvnator/releases/download/tv-latest/IPTVerse.apk`. With ADB:
 
     ```sh
     adb connect <fire-tv-ip>
-    adb install -r IPTVnator-TV.apk
+    adb install -r IPTVerse.apk
     ```
 
 The installed app updates its JavaScript by itself (Settings → About →

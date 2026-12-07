@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copies the built IPTVnator TV app (dist/apps/tv of `pnpm nx build tv`) into the
+# Copies the built IPTVerse TV app (dist/apps/tv of `pnpm nx build tv`) into the
 # Android project's assets so the APK ships it.
 #   tv-shell/scripts/bundle-tv-app.sh dist/apps/tv
 set -euo pipefail

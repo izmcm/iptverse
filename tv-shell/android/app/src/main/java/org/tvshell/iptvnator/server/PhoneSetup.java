@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import fi.iki.elonen.NanoHTTPD;
 
 /**
- * "Add from phone" for the TV app (IPTVnator TV APK). A small server on the
+ * "Add from phone" for the TV app (IPTVerse APK). A small server on the
  * device's Wi-Fi address serves the TV app's phone page (www/phone-setup) and
  * hands each POST /api/v1/source to the page, which checks the pairing code and
  * saves the source (libs/tv/data-access/src/local-setup.ts). The page drives it

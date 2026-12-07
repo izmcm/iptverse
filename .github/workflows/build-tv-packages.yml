@@ -2,9 +2,9 @@ name: Build TV packages
 
 # Builds every TV package and refreshes the rolling `tv-latest` pre-release so
 # the newest build always has the same download links:
-#   IPTVnator-TV.wgt   Samsung (unsigned, signed per TV by Apps2Samsung/TizenBrew)
-#   IPTVnator-TV.ipk   LG webOS
-#   IPTVnator-TV.apk   Fire TV / Android TV, the same TV app in a small WebView shell
+#   IPTVerse.wgt   Samsung (unsigned, signed per TV by Apps2Samsung/TizenBrew)
+#   IPTVerse.ipk   LG webOS
+#   IPTVerse.apk   Fire TV / Android TV, the same TV app in a small WebView shell
 # Pushes to master also publish the TV app to the `tv-live` branch; installed
 # TV apps download it by themselves (see apps/tv/loader.js). Pull requests from
 # this repository only publish `tv-live-pr-<number>`, which a TV follows with
@@ -67,8 +67,8 @@ jobs:
             - name: Pack the Samsung widget
               run: |
                   mkdir -p out
-                  (cd dist/tv-tizen-input && zip -qr ../../out/IPTVnator-TV.wgt .)
-                  cp dist/tv-package/*.ipk out/IPTVnator-TV.ipk
+                  (cd dist/tv-tizen-input && zip -qr ../../out/IPTVerse.wgt .)
+                  cp dist/tv-package/*.ipk out/IPTVerse.ipk
                   ls -l out
 
             # Installed TV apps read version.json and download app.js only
@@ -164,7 +164,7 @@ jobs:
                   export TVSHELL_VERSION_CODE
                   ./gradlew --no-daemon :app:assembleRelease
                   mkdir -p ../../out
-                  cp app/build/outputs/apk/release/app-release.apk ../../out/IPTVnator-TV.apk
+                  cp app/build/outputs/apk/release/app-release.apk ../../out/IPTVerse.apk
 
             - name: Upload artifact
               uses: actions/upload-artifact@v7
@@ -195,18 +195,20 @@ jobs:
               run: |
                   # Every package must be here; a missing one fails instead of
                   # leaving an old file in the release.
-                  ls -l out/IPTVnator-TV.wgt out/IPTVnator-TV.ipk out/IPTVnator-TV.apk
+                  ls -l out/IPTVerse.wgt out/IPTVerse.ipk out/IPTVerse.apk
                   NOTES="Rolling build of the TV app from ${SHA:0:7}.
-                  - Samsung: IPTVnator-TV.wgt, install with Apps2Samsung (Advanced options > Custom WGT).
-                  - LG: IPTVnator-TV.ipk, install in developer mode.
-                  - Fire TV / Android TV: IPTVnator-TV.apk."
+                  - Samsung: IPTVerse.wgt, install with Apps2Samsung (Advanced options > Custom WGT).
+                  - LG: IPTVerse.ipk, install in developer mode.
+                  - Fire TV / Android TV: IPTVerse.apk."
                   # Move the tag to this build, then replace the files in place.
                   gh api -X PATCH "repos/$REPO/git/refs/tags/tv-latest" -f sha="$SHA" -F force=true \
                     || gh api "repos/$REPO/git/refs" -f ref=refs/tags/tv-latest -f sha="$SHA"
                   gh release view tv-latest -R "$REPO" >/dev/null 2>&1 \
                     || gh release create tv-latest -R "$REPO" --prerelease --latest=false \
-                         --title "IPTVnator TV (latest build)" --notes "$NOTES"
+                         --title "IPTVerse (latest build)" --notes "$NOTES"
                   gh release upload tv-latest out/* -R "$REPO" --clobber
-                  # ponytail: drop once the old full-app asset is gone from tv-latest.
-                  gh release delete-asset tv-latest IPTVnator-Full.apk -R "$REPO" -y || true
-                  gh release edit tv-latest -R "$REPO" --notes "$NOTES"
+                  # ponytail: drop once the pre-IPTVerse files are gone from tv-latest.
+                  for old in IPTVnator-TV.wgt IPTVnator-TV.ipk IPTVnator-TV.apk; do
+                    gh release delete-asset tv-latest "$old" -R "$REPO" -y || true
+                  done
+                  gh release edit tv-latest -R "$REPO" --title "IPTVerse (latest build)" --notes "$NOTES"

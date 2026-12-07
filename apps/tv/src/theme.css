@@ -48,7 +48,7 @@ button:hover {
 button:disabled {
     cursor: default;
 }
-/* Primary stays prominent without mint: mint is reserved for focus. */
+/* Primary stays prominent without violet: violet is reserved for focus. */
 button.primary {
     background: var(--tv-text);
     color: var(--tv-bg);
@@ -58,7 +58,7 @@ input,
 select {
     background: var(--tv-surface);
     color: var(--tv-text);
-    border: 2px solid #40554a;
+    border: 2px solid #454055;
     border-radius: var(--tv-control-radius);
     min-height: var(--tv-control-height);
     padding: 12px 24px;
@@ -137,7 +137,7 @@ aside {
     bottom: 0;
     width: 230px;
     padding: var(--tv-safe-y) 16px;
-    background: #0d1411;
+    background: #0f0d14;
     display: flex;
     flex-direction: column;
 }
@@ -191,7 +191,7 @@ nav button[aria-current='page'] {
     padding: 20px 0 0 16px;
     white-space: nowrap;
     font-size: var(--tv-type-eyebrow);
-    color: #8a9d95;
+    color: #8f8a9d;
     line-height: 1.4;
 }
 main {
@@ -227,7 +227,7 @@ header .tv-select {
     max-width: 400px;
     flex-shrink: 0;
     font-size: var(--tv-type-meta);
-    background: rgba(11, 16, 15, 0.8);
+    background: rgba(12, 11, 16, 0.8);
 }
 .cinematic-page > * {
     position: relative;
@@ -241,7 +241,7 @@ header .tv-select {
     right: 0;
     height: 880px;
     pointer-events: none;
-    background: linear-gradient(135deg, #1c382d, var(--tv-bg) 80%);
+    background: linear-gradient(135deg, #231c38, var(--tv-bg) 80%);
 }
 .page-backdrop img,
 .backdrop-scrim {
@@ -260,14 +260,14 @@ header .tv-select {
         linear-gradient(
             0deg,
             var(--tv-bg) 0%,
-            rgba(11, 16, 15, 0.88) 12%,
-            rgba(11, 16, 15, 0) 64%
+            rgba(12, 11, 16, 0.88) 12%,
+            rgba(12, 11, 16, 0) 64%
         ),
         linear-gradient(
             90deg,
-            rgba(11, 16, 15, 0.96) 0%,
-            rgba(11, 16, 15, 0.78) 33%,
-            rgba(11, 16, 15, 0.18) 75%
+            rgba(12, 11, 16, 0.96) 0%,
+            rgba(12, 11, 16, 0.78) 33%,
+            rgba(12, 11, 16, 0.18) 75%
         );
 }
 .shelf .home-page > .page-backdrop {
@@ -420,7 +420,7 @@ header .tv-select {
     height: 0;
     padding-top: 150%;
     display: block;
-    background: linear-gradient(145deg, #263e31, #141e1a);
+    background: linear-gradient(145deg, #2c263e, #17141e);
     position: relative;
     overflow: hidden;
     border-radius: 6px;
@@ -443,14 +443,14 @@ header .tv-select {
     font:
         26px Georgia,
         serif;
-    color: #b9cbbf;
+    color: #beb9cb;
 }
 .poster-art small {
     position: absolute;
     z-index: 2;
     bottom: 12px;
     left: 12px;
-    background: #0b100fe6;
+    background: #0c0b10e6;
     padding: 2px 8px;
     font-size: var(--tv-type-eyebrow);
     letter-spacing: 0.08em;
@@ -739,7 +739,7 @@ summary {
     min-width: 240px;
     width: 240px;
     height: 360px;
-    background: #1d3025;
+    background: #221d30;
     margin-right: 55px;
     display: flex;
     align-items: center;
@@ -914,7 +914,7 @@ main.live-page {
     background: var(--tv-surface);
 }
 .channel.is-playing {
-    background: #234334;
+    background: #2b2343;
 }
 .channel-logo {
     width: 48px;
@@ -928,7 +928,7 @@ main.live-page {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #283e31;
+    background: #2e283e;
     color: var(--tv-accent);
 }
 .channel-logo img {
@@ -938,7 +938,7 @@ main.live-page {
     width: 100%;
     height: 100%;
     object-fit: contain;
-    background: #283e31;
+    background: #2e283e;
 }
 .channel-number {
     font-size: var(--tv-type-eyebrow);
@@ -970,7 +970,7 @@ main.live-page {
     width: 100%;
     height: 0;
     padding-bottom: 56.25%;
-    background: #050806;
+    background: #060508;
     position: relative;
     border: 1px solid var(--tv-line);
     display: flex;
@@ -989,7 +989,7 @@ main.live-page {
     right: 18px;
     z-index: 5;
     font-size: var(--tv-type-meta);
-    background: #17251ee6;
+    background: #1b1725e6;
 }
 .live-information .section-title h2 {
     font-family: var(--tv-font-serif);

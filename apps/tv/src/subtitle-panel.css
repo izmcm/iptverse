@@ -15,7 +15,7 @@
     overflow-y: auto;
     border: 1px solid var(--tv-line);
     border-radius: var(--tv-control-radius);
-    background: rgba(11, 15, 14, 0.94);
+    background: rgba(12, 11, 15, 0.94);
     color: var(--tv-text);
 }
 
@@ -44,8 +44,8 @@
     color: var(--tv-on-accent);
 }
 
-/* Focus follows the app: mint fill, dark text (focus.css). Keep what sits
-   inside a focused row readable on mint. */
+/* Focus follows the app: violet fill, dark text (focus.css). Keep what sits
+   inside a focused row readable on violet. */
 .subtitle-panel button:focus .subtitle-count,
 .subtitle-panel button:focus .subtitle-value {
     background: rgba(0, 0, 0, 0.14);
@@ -151,7 +151,7 @@
     padding: var(--tv-space-3);
     border: 1px solid var(--tv-line);
     border-radius: var(--tv-control-radius);
-    background: rgba(11, 15, 14, 0.9);
+    background: rgba(12, 11, 15, 0.9);
     color: var(--tv-text);
     font-size: var(--tv-type-body);
     text-align: center;

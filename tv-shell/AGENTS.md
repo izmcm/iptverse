@@ -1,4 +1,4 @@
-# IPTVnator TV for Fire TV / Android TV
+# IPTVerse for Fire TV / Android TV
 
 An Android WebView shell around the TV app (`apps/tv`). Its embedded loopback
 server (`android/app/.../server`, `android/backend`) serves the bundled app and
