@@ -1,9 +1,7 @@
 # IPTVnator on a Samsung TV
 
 IPTVnator is not in the Samsung TV store. You install it on your TV in
-Developer Mode. The app targets Tizen 5.5 and newer (2020 models on). The
-[device checklist](../../../docs/development/tv-tizen-validation.md) records
-community test results and the remaining hardware checks.
+Developer Mode. The app targets Tizen 5.5 and newer (2020 models on).
 
 There are two ways to install it:
 
@@ -11,9 +9,7 @@ There are two ways to install it:
   download `IPTVnator-TV.wgt` and let Apps2Samsung sign and install it.
 - **[Build and sign it yourself](#build-and-sign-it-yourself)** with Tizen Studio.
 
-No home server is needed: in **direct mode** (the default) the TV talks to
-Xtream and M3U providers itself. Only Stalker portals need a
-[backend](#backend-optional).
+No server is needed: the TV talks to Xtream and M3U providers itself.
 
 ## Install with Apps2Samsung
 
@@ -30,8 +26,12 @@ Put the TV in Developer Mode first, with this computer's IP address as Host PC I
 4. Install. The first time, Apps2Samsung asks you to sign in with a Samsung
    account to create a certificate for your TV, then reuses it.
 
-**IPTVnator TV** then appears under Apps. To update, install the newer file the
-same way, from the same computer; your sources and settings stay on the TV.
+**IPTVnator TV** then appears under Apps. It updates itself afterwards
+(Settings → About → Updates); your sources and settings stay on the TV.
+
+Apps2Samsung can also install it straight from this repository: add
+`https://github.com/izmcm/iptvnator` under **Settings → Installing → Your
+sources** and pick IPTVnator TV.
 
 ## First run
 
@@ -82,12 +82,3 @@ the contents of `dist/tv-tizen-input` as a `.wgt`.
 sdb connect <tv-ip>:26101
 tizen install -s <tv-ip>:26101 -n "<file>.wgt" -- dist/tv-tizen-package
 ```
-
-## Backend (optional)
-
-Direct mode covers Xtream and M3U. Stalker portals need MAC/session headers a
-TV browser cannot send, so they go through an IPTVnator backend on your home
-network (a computer or NAS that stays on): turn off **Direct mode** in
-Settings → Connection and enter its address. See
-[TV development](../../../docs/development/tv-development.md) and
-[TV companion backend](../../../docker/tv/README.md).
