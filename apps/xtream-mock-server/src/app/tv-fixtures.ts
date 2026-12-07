@@ -6,7 +6,7 @@ export function installTvFixtures(app: Express): void {
         res.sendFile(
             join(
                 process.cwd(),
-                'apps/web-e2e/src/fixtures/playback/episode.webm'
+                'apps/tv-e2e/src/fixtures/episode.webm'
             ),
             { dotfiles: 'allow', headers: { 'Content-Type': 'video/webm' } }
         )

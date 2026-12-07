@@ -51,37 +51,7 @@
 
         <TextView
             style="@style/SettingsSection"
-            android:text="@string/setting_external" />
-
-        <CheckBox
-            android:id="@+id/prompt_external"
-            style="@style/SettingsRadio"
-            android:text="@string/setting_prompt_external" />
-
-        <TextView
-            style="@style/SettingsHint"
-            android:text="@string/setting_player_hint" />
-
-        <RadioGroup
-            android:id="@+id/player_group"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
-
-        <TextView
-            android:id="@+id/player_hint"
-            style="@style/SettingsHint"
-            android:text="@string/no_external_player"
-            android:visibility="gone" />
-
-        <TextView
-            style="@style/SettingsSection"
             android:text="@string/setting_advanced" />
-
-        <CheckBox
-            android:id="@+id/native_playback"
-            style="@style/SettingsRadio"
-            android:text="@string/setting_native_playback" />
 
         <CheckBox
             android:id="@+id/web_debug"

@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * The IPTVnator web-backend contract, embedded in the TV shell.
  *
- * Routes (all under the {@code /api} prefix the PWA is configured with):
+ * Routes (all under the {@code /api} prefix the TV app is given by tv.js):
  * <pre>
  *   GET  /health
  *   GET  /config.js
@@ -20,19 +20,15 @@ import java.util.concurrent.ConcurrentHashMap;
  *   POST /connectivity-guard/reset  { url }  -> { reset }
  *   GET  /parse?targetId&userAgent           -> Playlist record (M3U)
  *   GET  /xtream?targetId&...                -> { action, payload } | error body
- *   GET  /stalker?targetId&macAddress&token&serialNumber&... -> { action, payload } | error body
- *   GET  /parse-xml                          -> 501 (EPG is not part of the PWA)
+ *   GET  /parse-xml                          -> 501 (the TV app reads XMLTV itself)
  * </pre>
- * Mirrors apps/web-backend/src/app/web-backend-app.ts: same JSON shapes,
- * same HTTP statuses, same "provider failure answered with 200 + error body"
- * convention on the portal routes.
+ * Keeps the upstream IPTVnator web-backend contract: "provider failure
+ * answered with 200 + error body" on the provider routes.
  */
 public class WebBackend {
 
     public static final int TIMEOUT_PLAYLIST_MS = 30_000;
     public static final int TIMEOUT_XTREAM_MS = 30_000;
-    public static final int TIMEOUT_STALKER_MS = 15_000;
-    public static final int TIMEOUT_STALKER_CREATE_LINK_MS = 30_000;
     private static final Charset UTF8 = Charset.forName("UTF-8");
     private static final String JSON_TYPE = "application/json; charset=utf-8";
 
@@ -116,7 +112,6 @@ public class WebBackend {
             return json(501, error("EPG (XMLTV) is not available in the TV shell", 501));
         }
         if ("GET".equals(method) && path.equals("/xtream")) return xtream(query);
-        if ("GET".equals(method) && path.equals("/stalker")) return stalker(query);
         return json(404, error("Not found", 404));
     }
 
@@ -232,34 +227,6 @@ public class WebBackend {
                 out.put("connectionFailure", failure);
                 return json(200, out);
             }
-            return json(200, error("Bad Gateway", 502));
-        }
-    }
-
-    private Response stalker(Map<String, String> query) {
-        Object target = registeredTarget(query);
-        if (target instanceof Response) return (Response) target;
-        String portalUrl = (String) target;
-        String macAddress = query.get("macAddress");
-        String token = query.get("token");
-        String serialNumber = query.get("serialNumber");
-        String action = query.get("action");
-        try {
-            Map<String, String> params = proxyParams(query, "targetId", "macAddress", "token", "serialNumber", "skipConnectionGuard");
-            if ("handshake".equals(params.get("action")) && token != null) params.put("token", token);
-            StalkerIdentity.RequestContext identity = StalkerIdentity.build(macAddress == null ? "" : macAddress, params, token, serialNumber);
-            Map<String, String> headers = new LinkedHashMap<String, String>(identity.headers);
-            if (macAddress == null) headers.remove("Cookie");
-            String requestUrl = PortalUrls.buildStalkerRequestUrl(portalUrl, identity.requestParams);
-            int timeout = "create_link".equals(params.get("action")) ? TIMEOUT_STALKER_CREATE_LINK_MS : TIMEOUT_STALKER_MS;
-            HttpFetcher.Result result = fetcher.get(requestUrl, headers, timeout);
-            Map<String, Object> out = Json.object();
-            out.put("action", action);
-            out.put("payload", payloadOf(result.body));
-            return json(200, out);
-        } catch (ProviderException e) {
-            return json(200, e.toErrorBody());
-        } catch (IllegalArgumentException e) {
             return json(200, error("Bad Gateway", 502));
         }
     }

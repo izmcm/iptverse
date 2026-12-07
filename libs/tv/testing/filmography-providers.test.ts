@@ -45,11 +45,7 @@ for (const providerType of ['xtream', 'm3u'] as const) {
                 },
             ],
         };
-        const client = createProvider(
-            source,
-            new Transport(),
-            async () => undefined
-        );
+        const client = createProvider(source, new Transport());
         const signal = new AbortController().signal;
         try {
             if (providerType === 'm3u') await client.connect(signal);
@@ -102,11 +98,7 @@ test('M3U release tags reject the wrong remake without treating canonical numeri
             url: `https://media.invalid/film-${index}.mp4`,
         })),
     };
-    const client = createProvider(
-        source,
-        new Transport(),
-        async () => undefined
-    );
+    const client = createProvider(source, new Transport());
     const signal = new AbortController().signal;
     const credit = {
         tmdbId: 841,

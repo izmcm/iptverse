@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { addSource, backend, nav, start, xtream } from './helpers';
+import { addSource, nav, start, xtream, routeXtream } from './helpers';
 
 test('Xtream plays an explicit direct movie address without a detail extension', async ({
     page,
 }) => {
     await start(page);
     const directUrl = `${xtream}/movie/direct/source/fixture.mp4?token=1778`;
-    await page.route(`${backend}/xtream?**`, async (route) => {
+    await routeXtream(page, async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_vod_info'

@@ -9,7 +9,6 @@ export function useProvider(
     options: {
         reset: () => void;
         report: (message: string) => void;
-        update: (change: (data: UserData) => UserData) => Promise<void>;
     }
 ) {
     const [ready, setReady] = useState(0);
@@ -26,23 +25,18 @@ export function useProvider(
               active.url,
               active.username,
               active.password,
-              active.macAddress,
-              active.serialNumber,
-              active.deviceId1,
-              active.deviceId2,
-              active.signature1,
-              active.signature2,
               active.userAgent,
               active.referrer,
               active.origin,
           ])
         : '';
-    // The Android APK embeds a backend and announces it (tv-shell/tvapp/tv.js).
-    const shellBackend = (window as { __tvShellBackend?: string })
-        .__tvShellBackend;
-    const backend = shellBackend ?? (data.directMode ? '' : data.backend);
-    const enabled = storageReady && !!active && (!!backend || data.directMode);
-    const connectionKey = `${fingerprint}:${backend}:${data.backendToken}`;
+    // The TV talks to providers itself. The Fire TV APK announces its built-in
+    // server (tv-shell/tvapp/tv.js), which relays the requests its WebView
+    // could not make across origins.
+    const backend =
+        (window as { __tvShellBackend?: string }).__tvShellBackend ?? '';
+    const enabled = storageReady && !!active;
+    const connectionKey = `${fingerprint}:${backend}`;
     useEffect(() => {
         setReady(0);
 
@@ -54,24 +48,7 @@ export function useProvider(
         }
         const abort = new AbortController();
         const snapshot = { ...active };
-        const client = createProvider(
-            snapshot,
-            new ProviderTransport(backend, data.backendToken),
-            (source) =>
-                callbacks.current.update((d) => ({
-                    ...d,
-                    sources: d.sources.map((s) =>
-                        s.id === source.id && !abort.signal.aborted
-                            ? {
-                                  ...s,
-                                  endpoint: source.endpoint,
-                                  full: source.full,
-                                  token: source.token,
-                              }
-                            : s
-                    ),
-                }))
-        );
+        const client = createProvider(snapshot, new ProviderTransport(backend));
         owner.current = connectionKey;
         provider.current = client;
         setBusy(true);
@@ -87,7 +64,7 @@ export function useProvider(
             .catch(() => {
                 if (!abort.signal.aborted)
                     callbacks.current.report(
-                        'The request failed. Check your source and backend, then retry.'
+                        'The request failed. Check your source, then retry.'
                     );
             })
             .finally(() => {
@@ -97,15 +74,7 @@ export function useProvider(
             abort.abort();
             client.dispose();
         };
-    }, [
-        fingerprint,
-        active?.m3uItems,
-        backend,
-        data.backendToken,
-        enabled,
-        storageReady,
-        retry,
-    ]);
+    }, [fingerprint, active?.m3uItems, backend, enabled, storageReady, retry]);
     return {
         provider,
         ready: owner.current === connectionKey ? ready : 0,

@@ -35,7 +35,6 @@ test('recent channels are newest-first, unique, source/provider scoped and bound
         progress({ ...first, title: 'Updated demo title' }, 5),
         progress({ ...channel(a, 'film'), kind: 'movie' }, 8),
         progress(channel({ ...a, id: 'removed' }, '1'), 10),
-        progress(channel({ ...a, provider: 'stalker' }, '1'), 11),
     ];
     const before = JSON.stringify(data);
     assert.deepEqual(
@@ -60,19 +59,4 @@ test('recent channels are newest-first, unique, source/provider scoped and bound
         util.recentChannels(util.removeSourceData(data, a.id)),
         []
     );
-});
-
-test('Stalker Live recents retain the provider catalog prefix and raw playback command', () => {
-    const source: Source = { ...a, provider: 'stalker' };
-    const item: Media = {
-        ...channel(source, '5'),
-        id: util.identity(source, 'live', 'live:5'),
-        raw: { cmd: 'https://stream.example/five.ts' },
-    };
-    const data = {
-        ...util.initialData(),
-        sources: [source],
-        history: [progress(item, 1)],
-    };
-    assert.deepEqual(util.recentChannels(data), [item]);
 });

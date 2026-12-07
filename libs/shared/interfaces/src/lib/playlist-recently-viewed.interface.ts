@@ -1,4 +1,3 @@
-import { StalkerPortalItem } from './stalker-portal-item.interface';
 
 export interface M3uRecentlyViewedItem {
     source: 'm3u';
@@ -14,8 +13,7 @@ export interface M3uRecentlyViewedItem {
     added_at: string | number;
 }
 
-export type PlaylistRecentlyViewedItem =
-    M3uRecentlyViewedItem | StalkerPortalItem;
+export type PlaylistRecentlyViewedItem = M3uRecentlyViewedItem;
 
 export type PlaylistRecentIdentity =
     string | number | PlaylistRecentlyViewedItem;

@@ -2,10 +2,7 @@ package org.tvshell.iptvnator.ui;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.DialogInterface;
 import android.content.Intent;
-import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -29,7 +26,6 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.webkit.ValueCallback;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.TextView;
@@ -48,16 +44,14 @@ import org.tvshell.iptvnator.backend.ShellSite;
 import org.tvshell.iptvnator.server.TvShellServer;
 
 import java.util.Collections;
-import java.util.List;
 
 /**
- * Full-screen WebView showing the bundled IPTVnator PWA from the embedded
+ * Full-screen WebView showing the bundled IPTVnator TV app from the embedded
  * server. Remote-control keys that the page cannot see as plain key events
  * (Back, Menu, media keys) are forwarded to the TV layer (tv.js).
  */
 public class MainActivity extends Activity {
 
-    private static final int NATIVE_PLAYBACK_REQUEST = 7103;
     private static final long LONG_PRESS_MS = 650;
     /**
      * How long the web app may take to report readiness before the error panel explains the
@@ -71,21 +65,11 @@ public class MainActivity extends Activity {
     private static final long RENDERER_DEATH_WINDOW_MS = 60_000;
     private static final int RENDERER_DEATH_LIMIT = 3;
     private static final String STATE_URL = "url";
-    private static final String STATE_PLAYBACK_ID = "nativePlaybackId";
-    private static final String STATE_PLAYBACK_CONTENT = "nativePlaybackContent";
-    private static final String STATE_PLAYBACK_CHECKPOINT = "nativePlaybackCheckpoint";
     private static int rendererDeaths;
     private static long lastRendererDeathAt;
 
     private WebView webView;
     private String bridgeOrigin;
-    private String nativePlaybackId;
-    private String lastNativePlaybackRequestId;
-    private Bundle nativePlaybackContent;
-    private NativePlaybackCheckpoints nativePlaybackCheckpoints;
-    private boolean nativePlaybackDocumentCurrent;
-    private Runnable pendingNativePlaybackResult;
-    private final WebFileChooser fileChooser = new WebFileChooser(this);
     private FrameLayout root;
     private View splash;
     private View errorPanel;
@@ -96,9 +80,6 @@ public class MainActivity extends Activity {
     private TvShellServer server;
     private long menuDownAt;
     private boolean menuLongPressFired;
-    private String lastOfferedUrl;
-    private long lastOfferedAt;
-    private AlertDialog externalDialog;
     private boolean resumed;
     private boolean pageReady;
     private boolean pageFinished;
@@ -142,18 +123,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = new Prefs(this);
-        nativePlaybackCheckpoints = new NativePlaybackCheckpoints(this);
         if (savedInstanceState != null) {
             restoreUrl = savedInstanceState.getString(STATE_URL);
-            nativePlaybackId = savedInstanceState.getString(STATE_PLAYBACK_ID);
-            nativePlaybackContent = savedInstanceState.getBundle(STATE_PLAYBACK_CONTENT);
-            Bundle checkpoints = savedInstanceState.getBundle(STATE_PLAYBACK_CHECKPOINT);
-            if (checkpoints != null) {
-                for (String id : checkpoints.keySet()) {
-                    Bundle checkpoint = checkpoints.getBundle(id);
-                    if (checkpoint != null) nativePlaybackCheckpoints.save(checkpoint);
-                }
-            }
         }
         setContentView(R.layout.activity_main);
         root = findViewById(R.id.root);
@@ -258,15 +229,6 @@ public class MainActivity extends Activity {
             }
 
             @Override
-            public void onPageStarted(WebView view, String url, Bitmap favicon) {
-                pendingNativePlaybackResult = null;
-                if (nativePlaybackId != null || !nativePlaybackCheckpoints.isEmpty()) {
-                    nativePlaybackDocumentCurrent = false;
-                    pageReady = false;
-                }
-            }
-
-            @Override
             public void onPageFinished(WebView view, String url) {
                 boolean first = !pageFinished;
                 pageFinished = true;
@@ -282,7 +244,6 @@ public class MainActivity extends Activity {
             /** The sandboxed renderer died (OOM abort or system kill). Unhandled, Chromium crashes or kills the app. */
             @Override
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-                fileChooser.cancel();
                 boolean crashed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && detail.didCrash();
                 long now = SystemClock.uptimeMillis();
                 if (crashed || resumed) {
@@ -298,7 +259,6 @@ public class MainActivity extends Activity {
                 root.removeView(view);
                 view.destroy();
                 webView = null; // every remaining use is null-guarded
-                nativePlaybackDocumentCurrent = false;
                 if (resumed) {
                     toast(getString(R.string.renderer_restarted));
                     recreate(); // new Activity + WebView; ShellApp keeps the server
@@ -307,11 +267,6 @@ public class MainActivity extends Activity {
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
-                return fileChooser.show(callback, params);
-            }
-
             @Override
             public boolean onConsoleMessage(ConsoleMessage message) {
                 if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
@@ -377,7 +332,6 @@ public class MainActivity extends Activity {
         errorPanel.setVisibility(View.GONE);
         splash.setVisibility(View.VISIBLE);
         pageReady = false;
-        nativePlaybackDocumentCurrent = false;
         pageFinished = false;
         watchdogExtended = false;
         lastConsoleError = null;
@@ -630,8 +584,6 @@ public class MainActivity extends Activity {
     // --------------------------------------------------------- callbacks
     void onWebAppReady() {
         pageReady = true;
-        updateNativePlaybackAvailability();
-        deliverNativePlaybackCheckpoint();
         loadRetried = false;
         setKeepScreenOn(false); // from here the page says when something plays
         handler.removeCallbacks(readyWatchdog);
@@ -649,120 +601,6 @@ public class MainActivity extends Activity {
         webView.requestFocus(View.FOCUS_DOWN);
         if (customViewCallback != null) customViewCallback.onCustomViewHidden();
         customViewCallback = null;
-    }
-
-    private void updateNativePlaybackAvailability() {
-        if (!pageReady) return;
-        js("window.iptvnatorAndroidPlaybackEnabled=" + prefs.nativePlayback()
-            + ";window.dispatchEvent(new Event('iptvnator:android-playback-availability'))");
-    }
-
-    void playNative(String id, Object payload) {
-        lastNativePlaybackRequestId = id;
-        Intent intent = prefs.nativePlayback() && resumed && pageReady && nativePlaybackId == null
-            ? NativePlaybackRequest.toIntent(this, payload) : null;
-        if (intent == null) {
-            replyToNativePlayback(id, null);
-            deliverNativePlaybackCheckpoint();
-            return;
-        }
-        nativePlaybackId = id;
-        nativePlaybackContent = NativePlaybackRequest.checkpointContent(payload, bridgeOrigin);
-        nativePlaybackDocumentCurrent = true;
-        if (externalDialog != null) externalDialog.dismiss();
-        hideCustomView();
-        startActivityForResult(intent.putExtra("requestId", id)
-            .putExtra("checkpointContent", nativePlaybackContent), NATIVE_PLAYBACK_REQUEST);
-    }
-
-    private void replyToNativePlayback(String id, Intent result) {
-        String data = result == null ? "null" : "{positionMs:" + result.getLongExtra("position", 0)
-            + ",durationMs:" + result.getLongExtra("duration", 0)
-            + ",playedMs:" + result.getLongExtra("played", 0)
-            + ",savedAt:" + result.getLongExtra("savedAt", 0)
-            + ",started:" + result.getBooleanExtra("started", false)
-            + ",ended:" + result.getBooleanExtra("ended", false)
-            + ",failed:" + result.getBooleanExtra("failed", false) + "}";
-        js("window.dispatchEvent(new CustomEvent('iptvnator:android-playback-result',{detail:{id:"
-            + JSONObject.quote(id) + ",result:" + data + "}}))");
-    }
-
-    private void deliverNativePlaybackResult() {
-        if (!resumed || pendingNativePlaybackResult == null) return;
-        Runnable result = pendingNativePlaybackResult;
-        pendingNativePlaybackResult = null;
-        result.run();
-    }
-
-    void stopNative(String id) {
-        if (!id.equals(nativePlaybackId)) return;
-        nativePlaybackContent = null;
-        NativePlayerActivity.revokeCheckpoint(id);
-        finishActivity(NATIVE_PLAYBACK_REQUEST);
-    }
-
-    private void deliverNativePlaybackCheckpoint() {
-        if (!pageReady || webView == null || SettingsActivity.dataCleared) return;
-        // A fallback port uses a different WebView data store.
-        List<JSONObject> checkpoints = nativePlaybackCheckpoints.forOrigin(bridgeOrigin);
-        for (JSONObject checkpoint : checkpoints) {
-            js("window.dispatchEvent(new CustomEvent('iptvnator:android-playback-checkpoint',{detail:"
-                + "JSON.parse(" + JSONObject.quote(checkpoint.toString()) + ")}))");
-        }
-        if (checkpoints.isEmpty()) publishNativePlaybackCheckpointIdle();
-    }
-
-    void acknowledgeNativePlaybackCheckpoint(String id) {
-        nativePlaybackCheckpoints.acknowledge(bridgeOrigin, id);
-        if (nativePlaybackCheckpoints.forOrigin(bridgeOrigin).isEmpty()) publishNativePlaybackCheckpointIdle();
-    }
-
-    private void publishNativePlaybackCheckpointIdle() {
-        if (nativePlaybackId != null || !pageReady || webView == null || SettingsActivity.dataCleared) return;
-        String lastRequest = lastNativePlaybackRequestId == null ? "null" : JSONObject.quote(lastNativePlaybackRequestId);
-        js("window.dispatchEvent(new CustomEvent('iptvnator:android-playback-checkpoints-idle',{detail:"
-            + lastRequest + "}))");
-    }
-
-    void openExternal(String url, String title) {
-        if (url == null || url.trim().isEmpty()) {
-            toast(getString(R.string.no_stream_to_open));
-            return;
-        }
-        ExternalPlayer.open(this, url.trim(), title, prefs.externalPlayerPackage());
-    }
-
-    /**
-     * Ask before leaving the app for a stream, unless the user said not to. One dialog at a time; the
-     * same URL is not offered again within a few seconds (a copy followed by the error of the same
-     * stream, or the player's error burst), but a later attempt on the channel asks again.
-     */
-    void offerExternal(final String url, final String title, boolean becauseOfError) {
-        if (url == null || url.isEmpty() || webView == null || isFinishing()) return;
-        if (becauseOfError && !prefs.promptExternalOnError()) return;
-        if (externalDialog != null && externalDialog.isShowing()) return;
-        long now = SystemClock.uptimeMillis();
-        if (becauseOfError && url.equals(lastOfferedUrl) && now - lastOfferedAt < 5_000) return;
-        lastOfferedUrl = url;
-        lastOfferedAt = now;
-        externalDialog = new AlertDialog.Builder(this)
-            .setTitle(becauseOfError ? R.string.external_prompt_title_error : R.string.external_prompt_title)
-            .setMessage(getString(R.string.external_prompt_message, title == null || title.isEmpty() ? url : title))
-            .setPositiveButton(R.string.external_prompt_open, new DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(DialogInterface dialog, int which) {
-                    openExternal(url, title);
-                }
-            })
-            .setNegativeButton(R.string.external_prompt_cancel, null)
-            .setOnDismissListener(new DialogInterface.OnDismissListener() {
-                @Override
-                public void onDismiss(DialogInterface dialog) {
-                    externalDialog = null;
-                    if (webView != null) webView.requestFocus(View.FOCUS_DOWN);
-                }
-            })
-            .show();
     }
 
     void showExitHint() {
@@ -805,9 +643,6 @@ public class MainActivity extends Activity {
         }
         webView.onResume();
         js("window.__tvShell && typeof window.__tvShell.setForeground === 'function' && window.__tvShell.setForeground(true)");
-        updateNativePlaybackAvailability();
-        deliverNativePlaybackResult();
-        deliverNativePlaybackCheckpoint();
         if (errorPanel.getVisibility() != View.VISIBLE) webView.requestFocus(View.FOCUS_DOWN);
         // Give a foreground startup a fresh ready budget.
         if (!pageReady && errorPanel.getVisibility() != View.VISIBLE) armWatchdog();
@@ -842,8 +677,6 @@ public class MainActivity extends Activity {
         // or for the relaunch after it reclaimed the hidden renderer (webView is null by then).
         String url = webView != null ? (pageReady ? webView.getUrl() : null) : lastRoute;
         if (url != null) outState.putString(STATE_URL, url);
-        outState.putString(STATE_PLAYBACK_ID, nativePlaybackId);
-        outState.putBundle(STATE_PLAYBACK_CONTENT, nativePlaybackContent);
     }
 
     /** Display changes the manifest keeps the Activity through: the pinned page scale must follow. */
@@ -866,33 +699,7 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        if (requestCode == NATIVE_PLAYBACK_REQUEST) {
-            String id = nativePlaybackId;
-            Bundle content = nativePlaybackContent;
-            nativePlaybackId = null;
-            nativePlaybackContent = null;
-            Intent fallback = id == null ? null : NativePlayerActivity.takeCheckpoint(id);
-            Intent result = resultCode == RESULT_OK && data != null ? data : fallback;
-            if (result == fallback) nativePlaybackCheckpoints.saveResult(content, id, result);
-            if (id != null && nativePlaybackDocumentCurrent) {
-                // Autoplay can start from the result handler as soon as it runs.
-                pendingNativePlaybackResult = () -> replyToNativePlayback(id, result);
-            }
-            if (resumed) {
-                deliverNativePlaybackResult();
-                deliverNativePlaybackCheckpoint();
-            }
-            return;
-        }
-        if (!fileChooser.onActivityResult(requestCode, resultCode, data)) {
-            super.onActivityResult(requestCode, resultCode, data);
-        }
-    }
-
-    @Override
     protected void onDestroy() {
-        fileChooser.cancel();
         handler.removeCallbacks(readyWatchdog);
         handler.removeCallbacks(loadRetry);
         if (webView != null) {

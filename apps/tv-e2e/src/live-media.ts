@@ -10,7 +10,7 @@ export async function prepareLiveMedia(page: Page) {
             ? route.fulfill({
                   path: resolve(
                       workspaceRoot,
-                      'apps/web-e2e/src/fixtures/playback/episode.webm'
+                      'apps/tv-e2e/src/fixtures/episode.webm'
                   ),
                   contentType: 'video/webm',
               })

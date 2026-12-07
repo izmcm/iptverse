@@ -9,6 +9,7 @@ import {
     cardAction,
     backFromPlayback,
     clearCatalogCache,
+    routeXtream,
 } from './helpers';
 
 async function watch(page: Page, index: number, episode = false) {
@@ -130,7 +131,7 @@ test('home features three unfinished titles with manual wrap, remote focus, deta
     await expect(page.locator('.resume-card')).toHaveCount(4);
 });
 
-for (const provider of ['xtream', 'stalker'] as const)
+for (const provider of ['xtream'] as const)
     test(`${provider}: featured series opens the parent and resumes its saved episode after relaunch`, async ({
         page,
     }) => {
@@ -139,20 +140,6 @@ for (const provider of ['xtream', 'stalker'] as const)
         // Real local media responses support byte-range seeks; mocked full-file
         // responses do not prove that the saved position can be resumed.
         await page.route('**/tv-test-media.webm', (route) => route.continue());
-        if (provider === 'stalker')
-            await page.route('**/stalker?**', (route) =>
-                new URL(route.request().url()).searchParams.get('action') ===
-                'create_link'
-                    ? route.fulfill({
-                          json: {
-                              action: 'create_link',
-                              payload: {
-                                  js: { cmd: `${xtream}/tv-test-media.webm` },
-                              },
-                          },
-                      })
-                    : route.fallback()
-            );
         const seriesTitle = await watch(
             page,
             provider === 'xtream' ? 13 : 0,
@@ -289,142 +276,6 @@ for (const action of ['exit', 'play'] as const) {
         action === 'exit'
             ? 'leaving fullscreen cancels a held historical series details lookup'
             : 'starting playback cancels a held Home series details lookup';
-    test(name, async ({ page }) => {
-        await start(page);
-        await addSource(page, 'stalker');
-        let historical = false;
-        let targetId = '';
-        let held = 0;
-        let released = 0;
-        let release!: () => void;
-        const responseGate = new Promise<void>(
-            (resolve) => (release = resolve)
-        );
-        await page.route('**/tv-test-media.webm', (route) => route.continue());
-        await page.route('**/stalker?**', async (route) => {
-            const query = new URL(route.request().url()).searchParams;
-            if (query.get('action') === 'create_link')
-                return route.fulfill({
-                    json: {
-                        payload: {
-                            js: { cmd: `${xtream}/tv-test-media.webm` },
-                        },
-                    },
-                });
-            if (
-                query.get('action') !== 'get_ordered_list' ||
-                query.get('type') !== 'series' ||
-                query.get('movie_id')
-            )
-                return route.fallback();
-            const response = await route.fetch();
-            const json = await response.json();
-            const list = json.payload.js;
-            if (!targetId) targetId = String(list.data[0].id);
-            if (historical && query.get('search')) {
-                held++;
-                await responseGate;
-                released++;
-            } else if (historical) {
-                list.data = list.data.filter(
-                    (item: { id: string | number }) =>
-                        String(item.id) !== targetId
-                );
-            }
-            await route.fulfill({ response, json });
-        });
-        const title = await watch(page, 0, true);
-        await page.evaluate(
-            () =>
-                new Promise<void>((resolve, reject) => {
-                    const request = indexedDB.open('iptvnator-tv-user-data', 1);
-                    request.onsuccess = () => {
-                        const db = request.result;
-                        const tx = db.transaction('state', 'readwrite');
-                        const store = tx.objectStore('state');
-                        const read = store.get('user');
-                        read.onsuccess = () => {
-                            const saved = read.result;
-                            for (const progress of [
-                                ...saved.data.history,
-                                ...Object.values(saved.data.positions),
-                            ] as { item: Record<string, unknown> }[])
-                                delete progress.item.parentSeries;
-                            store.put(saved, 'user');
-                        };
-                        tx.oncomplete = () => {
-                            db.close();
-                            resolve();
-                        };
-                        tx.onerror = () => {
-                            db.close();
-                            reject(Error('Fixture write failed'));
-                        };
-                    };
-                })
-        );
-        historical = true;
-        try {
-            await page.reload();
-            await expect(page.locator('.hero h1')).toHaveText(title);
-            await expect.poll(() => held).toBe(1);
-            if (action === 'exit') {
-                await page.locator('[data-focus="hero-resume"]').click();
-                await page
-                    .locator('[data-focus="player-series-details"]')
-                    .click();
-            } else await page.locator('[data-focus="hero"]').click();
-            await expect.poll(() => held).toBe(2);
-            if (action === 'exit') {
-                await page.keyboard.press('Escape');
-                await expect(page.locator('[data-focus="hero"]')).toBeEnabled();
-            } else {
-                await page.locator('[data-focus="hero-resume"]').click();
-                await expect(page.locator('.player-controls')).toBeVisible();
-            }
-            release();
-            // Fullscreen also owns a canceled/restarted next-episode sequence lookup.
-            await expect.poll(() => released).toBeGreaterThanOrEqual(2);
-            expect(held).toBeLessThanOrEqual(3);
-            await expect
-                .poll(() =>
-                    page.evaluate(
-                        () =>
-                            new Promise<boolean>((resolve) => {
-                                const request = indexedDB.open(
-                                    'iptvnator-tv-user-data',
-                                    1
-                                );
-                                request.onsuccess = () => {
-                                    const db = request.result;
-                                    const read = db
-                                        .transaction('state')
-                                        .objectStore('state')
-                                        .get('user');
-                                    read.onsuccess = () => {
-                                        resolve(
-                                            !!read.result.data.history[0]?.item
-                                                .parentSeries
-                                        );
-                                        db.close();
-                                    };
-                                };
-                            })
-                    )
-                )
-                .toBe(true);
-            await expect(page.locator('.hero h1')).toHaveText(title);
-            if (action === 'play') await backFromPlayback(page);
-            await expect(page.locator('.hero h1')).toHaveText(title);
-            await expect(page.locator('.detail-hero')).toHaveCount(0);
-            await expect(page.locator('video[src], video source')).toHaveCount(
-                0
-            );
-            await expect(page.locator('.error')).toBeHidden();
-        } finally {
-            release();
-        }
-    });
 }
 
 test('a retained series-details retry cannot reopen the previous source', async ({
@@ -520,7 +371,7 @@ test('Home retains saved series-wide artwork without using episode stills and pr
                 : '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="170"><rect width="300" height="170" fill="#37544b"/></svg>',
         })
     );
-    await page.route('**/xtream?**', async (route) => {
+    await routeXtream(page, async (route) => {
         const action = new URL(route.request().url()).searchParams.get(
             'action'
         );
@@ -685,7 +536,7 @@ test('browser Back on loading Home keeps its catalog requests alive', async ({
     let held = 0;
     let release!: () => void;
     const gate = new Promise<void>((resolve) => (release = resolve));
-    await page.route('**/xtream?**', async (route) => {
+    await routeXtream(page, async (route) => {
         const action = new URL(route.request().url()).searchParams.get(
             'action'
         );

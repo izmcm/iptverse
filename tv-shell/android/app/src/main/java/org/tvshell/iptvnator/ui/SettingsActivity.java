@@ -23,9 +23,8 @@ import org.tvshell.iptvnator.R;
 import org.tvshell.iptvnator.ShellApp;
 import org.tvshell.iptvnator.server.TvShellServer;
 
-import java.util.List;
 
-/** The shell's settings: layout width, external player, data reset, diagnostics. D-pad friendly. */
+/** The shell's settings: layout width, data reset, diagnostics. D-pad friendly. */
 public class SettingsActivity extends Activity {
 
     /** Set when the web app data was wiped, so the main screen reloads. */
@@ -47,51 +46,6 @@ public class SettingsActivity extends Activity {
             @Override
             public void onCheckedChanged(RadioGroup group, int checkedId) {
                 prefs.setLayoutWidth(checkedId == R.id.width_960 ? 960 : checkedId == R.id.width_1600 ? 1600 : 1280);
-            }
-        });
-
-        CheckBox nativePlayback = findViewById(R.id.native_playback);
-        nativePlayback.setChecked(prefs.nativePlayback());
-        nativePlayback.setOnCheckedChangeListener((button, checked) -> prefs.setNativePlayback(checked));
-
-        // External player on playback error
-        CheckBox prompt = findViewById(R.id.prompt_external);
-        prompt.setChecked(prefs.promptExternalOnError());
-        prompt.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                prefs.setPromptExternalOnError(isChecked);
-            }
-        });
-
-        // Preferred external player
-        final RadioGroup playerGroup = findViewById(R.id.player_group);
-        RadioButton chooser = new RadioButton(this);
-        chooser.setText(R.string.player_system_chooser);
-        chooser.setTag("");
-        playerGroup.addView(chooser);
-        String preferred = prefs.externalPlayerPackage();
-        boolean matched = false;
-        List<ExternalPlayer.Candidate> players = ExternalPlayer.installedPlayers(this);
-        for (ExternalPlayer.Candidate candidate : players) {
-            RadioButton button = new RadioButton(this);
-            button.setText(candidate.label + "  (" + candidate.packageName + ")");
-            button.setTag(candidate.packageName);
-            playerGroup.addView(button);
-            if (candidate.packageName.equals(preferred)) {
-                button.setChecked(true);
-                matched = true;
-            }
-        }
-        if (!matched) chooser.setChecked(true);
-        if (players.isEmpty()) {
-            findViewById(R.id.player_hint).setVisibility(View.VISIBLE);
-        }
-        playerGroup.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(RadioGroup group, int checkedId) {
-                View checked = group.findViewById(checkedId);
-                prefs.setExternalPlayerPackage(checked == null ? null : (String) checked.getTag());
             }
         });
 
@@ -146,7 +100,6 @@ public class SettingsActivity extends Activity {
                         Toast.makeText(SettingsActivity.this, R.string.webview_unavailable, Toast.LENGTH_LONG).show();
                         return;
                     }
-                    new NativePlaybackCheckpoints(SettingsActivity.this).clear();
                     dataCleared = true;
                     Toast.makeText(SettingsActivity.this, R.string.reset_done, Toast.LENGTH_SHORT).show();
                 }

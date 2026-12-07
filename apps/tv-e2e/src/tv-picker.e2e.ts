@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { workspaceRoot } from '@nx/devkit';
-import { fillTvField, addSource, nav, start } from './helpers';
+import { fillTvField, addSource, nav, start, routeXtream } from './helpers';
 
 test('TV picker separates remote focus, confirmation and Back cancellation', async ({
     page,
@@ -58,7 +58,7 @@ test('long TV choices have large rows, scrolling, filtering and pointer selectio
     page,
 }) => {
     await start(page);
-    await page.route('**/xtream?**', async (route) => {
+    await routeXtream(page, async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_vod_categories'
@@ -124,7 +124,7 @@ test('long descriptions can be read with a remote and return to their trigger', 
     page,
 }) => {
     await start(page);
-    await page.route('**/xtream?**', async (route) => {
+    await routeXtream(page, async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_vod_info'

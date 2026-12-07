@@ -2,8 +2,7 @@
 // rounded square), so Samsung, LG and Android match and nothing is upscaled:
 //   apps/tv/public/icon.png, large-icon.png   LG sizes (80, 130) and the shared default
 //   apps/tv/tizen/icon.png                    Samsung, 512 px (tizen-package.mjs)
-//   tv-shell/tvapp/res/…                      Android launcher icons and Fire TV banner
-//                                             (copied by tv-shell/scripts/bundle-tv-app.sh)
+//   tv-shell/android/app/src/main/res/…       Android launcher icons and Fire TV banner
 //   node apps/tv/make-icons.mjs
 import sharp from 'sharp';
 import { mkdirSync } from 'node:fs';
@@ -11,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const out = join(here, '../../tv-shell/tvapp/res');
+const out = join(here, '../../tv-shell/android/app/src/main/res');
 const BG = '#101d16';
 const MINT = '#8ee5c2';
 const play = 'M39 31 L100 64.5 L39 98 Z'; // same proportions as icon.png (130 px)

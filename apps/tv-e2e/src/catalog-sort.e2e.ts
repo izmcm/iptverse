@@ -3,13 +3,14 @@ import {
     fillTvField,
     chooseTv,
     addSource,
-    backend,
     nav,
     start,
+    routeXtream,
+    routePlaylist,
 } from './helpers';
 async function xtreamCatalog(page: Page) {
     await start(page);
-    await page.route(`${backend}/xtream?**`, async (route) => {
+    await routeXtream(page, async (route) => {
         const action = new URL(route.request().url()).searchParams.get(
             'action'
         );
@@ -90,65 +91,6 @@ test('movie and series sorting defaults to recent, survives append/detail/relaun
     await nav(page, 'TV');
     await expect(page.getByLabel('Sort by')).toHaveCount(0);
 });
-test('Stalker sends server sort through append and changing order starts again at page one', async ({
-    page,
-}) => {
-    await start(page);
-    const calls: {
-        sort: string | null;
-        page: string | null;
-        type: string | null;
-    }[] = [];
-    page.on('request', (request) => {
-        const u = new URL(request.url());
-        if (
-            u.pathname === '/stalker' &&
-            u.searchParams.get('action') === 'get_ordered_list'
-        )
-            calls.push({
-                sort: u.searchParams.get('sortby'),
-                page: u.searchParams.get('p'),
-                type: u.searchParams.get('type'),
-            });
-    });
-    await addSource(page, 'stalker', { mac: '00:1A:79:00:00:01' });
-    await nav(page, 'Movies');
-    await expect(page.getByLabel('Sort by')).toHaveAttribute(
-        'data-value',
-        'recent'
-    );
-    await expect
-        .poll(async () => {
-            // Each appended page extends the list; keep browsing its new end.
-            await page.locator('main').evaluate((e) => {
-                e.scrollTop = e.scrollHeight;
-            });
-            return calls.some(
-                (c) => c.type === 'vod' && c.sort === 'added' && c.page === '3'
-            );
-        })
-        .toBe(true);
-    await chooseTv(page, 'Sort by', 'title');
-    await expect
-        .poll(() =>
-            calls.some(
-                (c) => c.type === 'vod' && c.sort === 'name' && c.page === '1'
-            )
-        )
-        .toBe(true);
-    await expect(page.locator('.loading')).toBeHidden();
-    await expect(page.locator('main')).toHaveJSProperty('scrollTop', 0);
-    await nav(page, 'Series');
-    await expect(page.getByLabel('Sort by')).toHaveAttribute(
-        'data-value',
-        'recent'
-    );
-    await expect
-        .poll(() =>
-            calls.some((c) => c.type === 'series' && c.sort === 'added')
-        )
-        .toBe(true);
-});
 test('changing sort right after an append cannot mix catalog orders', async ({
     page,
 }) => {
@@ -192,7 +134,7 @@ test('M3U explains the missing recency dates and offers alphabetical movies', as
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/parse?**`, (route) =>
+    await routePlaylist(page, (route) =>
         route.fulfill({
             json: {
                 playlist: {

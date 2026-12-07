@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { fillTvField, addSource, nav, start } from './helpers';
+import { fillTvField, addSource, nav, start, routeXtream } from './helpers';
 
 for (const index of [30, 120])
     test(`@tmdb a long season stays a windowed rail; delayed stills keep focus on episode ${index + 1}`, async ({
@@ -7,7 +7,7 @@ for (const index of [30, 120])
     }) => {
         await start(page);
         await addSource(page, 'xtream');
-        await page.route('**/xtream?**', async (route) => {
+        await routeXtream(page, async (route) => {
             if (
                 new URL(route.request().url()).searchParams.get('action') !==
                 'get_series_info'

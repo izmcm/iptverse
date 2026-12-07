@@ -93,7 +93,7 @@ export class NativePlayer {
             error: () => {
                 if (this.item)
                     this.failure(
-                        'This stream could not be played. Check codec, network and provider media headers. The API backend does not relay video.'
+                        'This stream could not be played. Check codec, network and provider media headers.'
                     );
             },
             timeupdate: () => {

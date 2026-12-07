@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { addSource, nav, start } from './helpers';
+import { addSource, nav, start, routeXtream } from './helpers';
 
 const sourceA = 'Synthetic cancellation source A';
 const sourceB = 'Synthetic cancellation source B';
@@ -99,7 +99,7 @@ for (const exit of ['Next', 'Previous', 'Cancel', 'Back', 'Settings'] as const)
             )
                 aborted++;
         });
-        await page.route('**/xtream?**', async (route) => {
+        await routeXtream(page, async (route) => {
             if (
                 new URL(route.request().url()).searchParams.get('action') !==
                 'get_vod_info'
@@ -166,7 +166,7 @@ for (const failure of ['connection', 'resolution'] as const)
     }) => {
         await setup(page);
         let offline = true;
-        await page.route('**/xtream?**', async (route) => {
+        await routeXtream(page, async (route) => {
             const action =
                 new URL(route.request().url()).searchParams.get('action') ?? '';
             const match =
@@ -227,7 +227,7 @@ test('a Home playback retry remains cancellable while resolving its address', as
         if (new URL(r.url()).searchParams.get('action') === 'get_vod_info')
             aborted++;
     });
-    await page.route('**/xtream?**', async (route) => {
+    await routeXtream(page, async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_vod_info'

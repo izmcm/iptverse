@@ -46,8 +46,7 @@ for (const { label, raw, expectedRequests } of [
         }
         const provider = createProvider(
             source,
-            new Transport('https://backend.invalid'),
-            async () => undefined
+            new Transport('https://backend.invalid')
         );
         const item = {
             id: 'movie',

@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test';
 import {
     fillTvField,
     addSource,
-    backend,
     nav,
     start,
     cardAction,
+    routeXtream,
 } from './helpers';
 test('storage quota failure is visible and does not claim favorite persistence', async ({
     page,
@@ -65,12 +65,12 @@ test('large catalog loads on scroll with bounded DOM and restores remote focus a
     expect(await page.locator('button').count()).toBeLessThan(90);
     expect(key).toBeTruthy();
 });
-test('unavailable backend is recoverable and EPG failures do not gate playback', async ({
+test('unavailable provider is recoverable and EPG failures do not gate playback', async ({
     page,
 }) => {
     await start(page);
     await addSource(page, 'xtream');
-    await page.route(`${backend}/xtream?**`, async (route) => {
+    await routeXtream(page, async (route) => {
         const action = new URL(route.request().url()).searchParams.get(
             'action'
         );
@@ -83,7 +83,8 @@ test('unavailable backend is recoverable and EPG failures do not gate playback',
     await expect(page.locator('.live-information')).toContainText(
         'Programme information is unavailable'
     );
-    await page.route(`${backend}/provider-targets`, (route) => route.abort());
+    const providerApi = (url: URL) => url.pathname.endsWith('/player_api.php');
+    await page.route(providerApi, (route) => route.abort());
     await nav(page, 'Settings');
     await page.getByRole('tab', { name: 'Appearance', exact: false }).click();
     await page.getByRole('button', { name: 'Save settings' }).click();
@@ -91,7 +92,7 @@ test('unavailable backend is recoverable and EPG failures do not gate playback',
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await page.getByRole('button', { name: 'Save and connect' }).click();
     await expect(page.getByRole('alert')).toContainText('request failed');
-    await page.unroute(`${backend}/provider-targets`);
+    await page.unroute(providerApi);
     await page.getByRole('button', { name: 'Retry connection' }).click();
     await expect(page.locator('.error')).toBeHidden();
 });
@@ -140,94 +141,4 @@ test('confirmed VOD position survives reload and resumes on the same title', asy
                 .evaluate((v) => (v as HTMLVideoElement).currentTime)
         )
         .toBeGreaterThan(7);
-    await page.keyboard.press('Escape');
-    await nav(page, 'Settings');
-    await page.getByRole('button', { name: 'Test direct access' }).click();
-    await expect(page.locator('.probe [role=status]')).toContainText(
-        'Direct media HTTP headers are reachable'
-    );
-});
-test('abandoned playback resolution cannot open a player after navigation', async ({
-    page,
-}) => {
-    await start(page);
-    await addSource(page, 'stalker');
-    await nav(page, 'Series');
-    await page.locator('.poster-card').first().click();
-    await expect(page.locator('.episode').first()).toBeVisible();
-    await page.route(`${backend}/stalker?**`, async (route) => {
-        if (
-            new URL(route.request().url()).searchParams.get('action') ===
-            'create_link'
-        ) {
-            await new Promise((resolve) => setTimeout(resolve, 500));
-        }
-        try {
-            await route.continue();
-        } catch {
-            /* Superseded browser request has been aborted. */
-        }
-    });
-    await page.locator('.episode').first().click();
-    await nav(page, 'Series');
-    await expect(page.locator('.poster-card')).not.toHaveCount(0);
-    await expect(page.locator('.fullscreen')).toHaveCount(0);
-    await expect(page.locator('video[src], video source')).toHaveCount(0);
-});
-test('Back cancels a pending playback resolution before it can publish fullscreen', async ({
-    page,
-}) => {
-    await start(page);
-    await addSource(page, 'stalker');
-    await nav(page, 'Series');
-    await page.locator('.poster-card').first().click();
-    await expect(page.locator('.loading')).toBeHidden();
-    let release: () => void = () => undefined;
-    const hold = new Promise<void>((resolve) => {
-        release = resolve;
-    });
-    let requested = false;
-    let finished: () => void = () => undefined;
-    const settled = new Promise<void>((resolve) => {
-        finished = resolve;
-    });
-    await page.route(`${backend}/stalker?**`, async (route) => {
-        if (
-            new URL(route.request().url()).searchParams.get('action') !==
-            'create_link'
-        ) {
-            await route.continue();
-            return;
-        }
-        requested = true;
-        try {
-            const response = await route.fetch();
-            await hold;
-            await route.fulfill({ response });
-        } catch {
-            /* Back aborts this request. */
-        } finally {
-            finished();
-        }
-    });
-    try {
-        await page.locator('.episode').first().click();
-        await expect.poll(() => requested).toBe(true);
-        await page.keyboard.press('Escape');
-        release();
-        await settled;
-        await page.evaluate(
-            () =>
-                new Promise<void>((resolve) =>
-                    requestAnimationFrame(() =>
-                        requestAnimationFrame(() => resolve())
-                    )
-                )
-        );
-        await expect(page.locator('.poster-card')).not.toHaveCount(0);
-        await expect(page.locator('.fullscreen')).toHaveCount(0);
-        await expect(page.locator('video[src], video source')).toHaveCount(0);
-    } finally {
-        release();
-    }
 });

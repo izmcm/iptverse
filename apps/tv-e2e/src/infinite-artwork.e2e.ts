@@ -1,62 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { fillTvField, addSource, backend, nav, start } from './helpers';
-
-test('Stalker relative screenshots render as 2:3 posters and scrolling appends provider pages', async ({
-    page,
-}) => {
-    await start(page);
-    await page.route(`${backend}/stalker?**`, async (route) => {
-        const response = await route.fetch();
-        const data = await response.json();
-        function relative(value: unknown) {
-            if (!value || typeof value !== 'object') return;
-            const item = value as Record<string, unknown>;
-            if (
-                typeof item.screenshot_uri === 'string' &&
-                item.screenshot_uri.includes('/assets/marketing/poster/')
-            ) {
-                item.cover = '';
-                item.screenshot_uri = new URL(item.screenshot_uri).pathname;
-            }
-            Object.values(item).forEach(relative);
-        }
-        relative(data);
-        await route.fulfill({ response, json: data });
-    });
-    await addSource(page, 'stalker', { mac: '00:1A:79:00:00:07' });
-    await nav(page, 'Movies');
-    await expect
-        .poll(() =>
-            page
-                .locator('.poster-art img')
-                .first()
-                .evaluate((e: HTMLImageElement) => e.naturalWidth)
-        )
-        .toBeGreaterThan(0);
-    for (const width of [1920, 1280, 960]) {
-        await page.setViewportSize({ width, height: 1080 });
-        const ratio = await page
-            .locator('.poster-art')
-            .first()
-            .evaluate((e) => e.clientHeight / e.clientWidth);
-        expect(ratio).toBeCloseTo(1.5, 1);
-    }
-    await page.locator('main').evaluate((e) => {
-        e.scrollTop = e.scrollHeight;
-    });
-    await expect
-        .poll(() =>
-            page.locator('.virtual-collection').getAttribute('data-loaded')
-        )
-        .toBe('35');
-    await expect(page.locator('.pager')).toHaveCount(0);
-});
+import { fillTvField, addSource, nav, start, routePlaylist } from './helpers';
 
 test('M3U live scroll loads beyond sixty channels without starting playback', async ({
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/parse?**`, (route) =>
+    await routePlaylist(page, (route) =>
         route.fulfill({
             json: {
                 playlist: {
@@ -88,46 +37,6 @@ test('M3U live scroll loads beyond sixty channels without starting playback', as
             .locator('video')
             .evaluate((e: HTMLVideoElement) => !!e.currentSrc)
     ).toBe(false);
-});
-
-test('Stalker append errors keep loaded titles and offer a retry', async ({
-    page,
-}) => {
-    await start(page);
-    await addSource(page, 'stalker', { mac: '00:1A:79:00:00:01' });
-    let fail = true;
-    await page.route(`${backend}/stalker?**`, async (route) => {
-        const url = new URL(route.request().url());
-        if (
-            url.searchParams.get('action') === 'get_ordered_list' &&
-            url.searchParams.get('p') === '2' &&
-            fail
-        ) {
-            fail = false;
-            await route.abort();
-        } else await route.continue();
-    });
-    await nav(page, 'Movies');
-    await page.locator('main').evaluate((e) => {
-        e.scrollTop = e.scrollHeight;
-    });
-    await expect(
-        page.getByRole('button', { name: 'Retry loading' })
-    ).toBeVisible();
-    const before = Number(
-        await page.locator('.virtual-collection').getAttribute('data-loaded')
-    );
-    expect(before).toBeGreaterThan(0);
-    await page.getByRole('button', { name: 'Retry loading' }).click();
-    await expect
-        .poll(async () =>
-            Number(
-                await page
-                    .locator('.virtual-collection')
-                    .getAttribute('data-loaded')
-            )
-        )
-        .toBeGreaterThan(before);
 });
 
 test('remote arrows continue through a loaded boundary without paging controls', async ({

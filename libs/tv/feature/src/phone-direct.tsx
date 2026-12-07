@@ -74,7 +74,7 @@ export function PhoneDirect({ tv }: { tv: TvModel }) {
             const saved = source;
             setTimeout(() => {
                 setOpen(false);
-                void latest.current.tv.saveSource(saved, '');
+                void latest.current.tv.saveSource(saved);
             }, 500);
             return { status: 200, body: { ok: true } };
         };

@@ -65,7 +65,7 @@ test('without a backend, M3U is downloaded and parsed on the TV', async (t) => {
     assert.equal(result.playlist.items[0].group.title, 'News');
 });
 
-test('without a backend, provider HTTP errors and Stalker are rejected', async (t) => {
+test('without a backend, provider HTTP errors are rejected', async (t) => {
     t.mock.method(
         globalThis,
         'fetch',
@@ -79,13 +79,5 @@ test('without a backend, provider HTTP errors and Stalker are rejected', async (
     };
     await assert.rejects(
         new ProviderTransport('').request(xtream, 'xtream', {}, signal())
-    );
-    await assert.rejects(
-        new ProviderTransport('').request(
-            { ...xtream, provider: 'stalker' },
-            'stalker',
-            {},
-            signal()
-        )
     );
 });

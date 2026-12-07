@@ -5,7 +5,7 @@ import {
     normalizeCatalogSort,
 } from './catalog-sort';
 export type Kind = 'live' | 'movie' | 'series' | 'episode';
-export type Provider = 'xtream' | 'stalker' | 'm3u';
+export type Provider = 'xtream' | 'm3u';
 export interface Source {
     id: string;
     name: string;
@@ -13,20 +13,10 @@ export interface Source {
     url: string;
     username?: string;
     password?: string;
-    macAddress?: string;
-    serialNumber?: string;
-    deviceId1?: string;
-    deviceId2?: string;
-    signature1?: string;
-    signature2?: string;
-    endpoint?: string;
-    full?: boolean;
-    token?: string;
     userAgent?: string;
     referrer?: string;
     origin?: string;
     m3uItems?: Record<string, unknown>[];
-    libraryId?: string;
 }
 export interface Media {
     id: string;
@@ -99,8 +89,6 @@ export interface ProviderClient {
         live: boolean;
         movies: boolean;
         series: boolean;
-        /** Stalker may also expose series inside its VOD catalog. */
-        vodSeries?: boolean;
         epg: boolean;
     };
     connect(signal: AbortSignal): Promise<Source>;
@@ -130,20 +118,9 @@ export interface Progress {
     /** Legacy manual status fence from before playback revisions. */
     watchedUpdated?: number;
 }
-export interface LibrarySettings {
-    url: string;
-    token: string;
-    instanceId: string;
-    lastSync: number;
-    /** Original local sources survive linking, server deletion and disconnect. */
-    originals: Record<string, Source>;
-}
 export interface UserData {
-    library?: LibrarySettings;
     sources: Source[];
     activeId: string;
-    backend: string;
-    backendToken: string;
     favorites: Media[];
     favoriteScope: 'all' | 'current';
     history: Progress[];
@@ -156,15 +133,11 @@ export interface UserData {
     seriesAutoplay: boolean;
     /** Show the "Up next" card near an episode's end; same as desktop. */
     playerUpNextCard: boolean;
-    /** Talk to Xtream/M3U providers from the TV itself, without a backend. */
-    directMode: boolean;
     subtitles: SubtitleSettings;
 }
 export const initialData = (): UserData => ({
     sources: [],
     activeId: '',
-    backend: '',
-    backendToken: '',
     favorites: [],
     favoriteScope: 'all',
     history: [],
@@ -175,7 +148,6 @@ export const initialData = (): UserData => ({
     tmdb: { enabled: false, apiKey: '', language: 'en' },
     seriesAutoplay: true,
     playerUpNextCard: true,
-    directMode: true,
     subtitles: defaultSubtitleSettings(),
 });
 export const identity = (source: Source, kind: Kind, id: unknown) =>
@@ -248,7 +220,15 @@ export function recordProgress(data: UserData, progress: Progress): UserData {
     };
 }
 export function hydrateUserData(saved: Partial<UserData>): UserData {
-    const data = { ...initialData(), ...saved };
+    // Fields of removed features (server mode, source library, Stalker
+    // portals) are dropped; Stalker sources go with their viewing data.
+    const legacy = saved as Record<string, unknown>;
+    const { backend, backendToken, directMode, library, ...kept } = legacy;
+    void [backend, backendToken, directMode, library];
+    let data: UserData = { ...initialData(), ...(kept as Partial<UserData>) };
+    (saved.sources ?? [])
+        .filter((source) => (source.provider as string) === 'stalker')
+        .forEach((source) => (data = removeSourceData(data, source.id)));
     data.favoriteScope = saved.favoriteScope === 'current' ? 'current' : 'all';
     data.catalogSort = {
         movie: normalizeCatalogSort(saved.catalogSort?.movie),
@@ -257,8 +237,6 @@ export function hydrateUserData(saved: Partial<UserData>): UserData {
     data.tmdb = { ...initialData().tmdb, ...saved.tmdb };
     data.seriesAutoplay = saved.seriesAutoplay !== false;
     data.playerUpNextCard = saved.playerUpNextCard !== false;
-    // Installs from before direct mode keep using their backend.
-    data.directMode = saved.directMode ?? !saved.backend;
     data.subtitles = { ...defaultSubtitleSettings(), ...saved.subtitles };
     if (!saved.positions) {
         data.positions = {};
@@ -283,7 +261,6 @@ export function removeSourceData(data: UserData, sourceId: string): UserData {
     };
 }
 export { parseSourceDraft, type SourceDraft } from './source-draft';
-export * from './settings-draft';
 
 export * from './catalog-sort';
 export * from './catalog-query';

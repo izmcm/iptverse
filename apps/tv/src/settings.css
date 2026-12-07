@@ -58,17 +58,11 @@
     padding: var(--tv-space-5);
 }
 .settings-workspace .source-form,
-.settings-workspace .backend-connection {
-    max-width: 900px;
-}
 .settings-workspace section:last-child {
     margin-bottom: 0;
 }
 .settings-workspace .source-form {
     margin: 0;
-}
-.settings-workspace .backend-connection {
-    margin-bottom: 44px;
 }
 .settings-toolbar .phone-setup {
     margin: 0;

@@ -247,36 +247,4 @@ public class WebBackendTest {
         assertEquals("blank override uses the fetcher default", null, fetcher.headers.get(last).get("User-Agent"));
         assertEquals("blank override absent from query", "http://synthetic.example/player_api.php?username=synthetic-account", fetcher.urls.get(last));
     }
-
-    @SuppressWarnings("unchecked")
-    public void testStalkerProxy() {
-        FakeFetcher fetcher = new FakeFetcher();
-        fetcher.answers.put("http://portal.example/stalker_portal/server/load.php?", "{\"js\":{\"token\":\"abc\"}}");
-        WebBackend backend = new WebBackend(fetcher, "/api");
-        String id = register(backend, "http://portal.example/stalker_portal/server/load.php");
-
-        WebBackend.Response handshake = backend.handle("GET", "/stalker",
-            query("targetId", id, "macAddress", "00:1A:79:00:00:01", "type", "stb", "action", "handshake", "token", "OLDTOKEN", "skipConnectionGuard", "true"), null);
-        assertEquals("status", 200, Integer.valueOf(handshake.status));
-        assertEquals("action", "handshake", body(handshake).get("action"));
-        assertEquals("payload", "abc", ((Map<String, Object>) ((Map<String, Object>) body(handshake).get("payload")).get("js")).get("token"));
-        assertEquals("handshake carries the candidate token in the query and no guard flag",
-            "http://portal.example/stalker_portal/server/load.php?type=stb&action=handshake&token=OLDTOKEN&JsHttpRequest=1-xml", fetcher.urls.get(0));
-        Map<String, String> headers = fetcher.headers.get(0);
-        assertEquals("cookie", "mac=00:1A:79:00:00:01; stb_lang=en_US@rg=dezzzz; timezone=Europe/Berlin", headers.get("Cookie"));
-        assertEquals("authorization", "Bearer OLDTOKEN", headers.get("Authorization"));
-        assertEquals("mag ua", StalkerIdentity.STALKER_MAG_USER_AGENT, headers.get("User-Agent"));
-
-        WebBackend.Response channels = backend.handle("GET", "/stalker",
-            query("targetId", id, "macAddress", "00:1A:79:00:00:01", "token", "T2", "serialNumber", "AB12", "type", "itv", "action", "create_link", "cmd", "ffrt http://x/1?a=b&c"), null);
-        assertEquals("create_link url", "http://portal.example/stalker_portal/server/load.php?type=itv&action=create_link&cmd=ffrt%20http://x/1?a=b%26c&JsHttpRequest=1-xml", fetcher.urls.get(1));
-        assertEquals("sn header", "AB12", fetcher.headers.get(1).get("SN"));
-        assertTrue("cfduid cookie", fetcher.headers.get(1).get("Cookie").contains("__cfduid=ab12e030245495acd6ebfc1000000000"));
-        assertEquals("token not in query", -1, Integer.valueOf(fetcher.urls.get(1).indexOf("T2")));
-        assertEquals("status", 200, Integer.valueOf(channels.status));
-
-        WebBackend.Response noMac = backend.handle("GET", "/stalker", query("targetId", id, "type", "stb", "action", "handshake"), null);
-        assertTrue("no cookie without mac", !fetcher.headers.get(2).containsKey("Cookie"));
-        assertEquals("ok", 200, Integer.valueOf(noMac.status));
-    }
 }

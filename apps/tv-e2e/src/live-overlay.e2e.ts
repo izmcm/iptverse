@@ -1,9 +1,9 @@
 import { checkHorizontalRail } from './horizontal-rail';
 import { playLive } from './live-media';
 import { expect, test } from '@playwright/test';
-import { addSource, backend, start } from './helpers';
+import { addSource, start, routeXtream, routePlaylist } from './helpers';
 
-for (const provider of ['xtream', 'stalker', 'm3u'] as const) {
+for (const provider of ['xtream', 'm3u'] as const) {
     test(`${provider} fullscreen channels keep native playback, switch only on OK and restore focus`, async ({
         page,
     }) => {
@@ -66,7 +66,7 @@ test('expanded guide shows supplied days and descriptions, windows rows and keep
     // Keep the initial programme window stable while checking Tab order.
     await page.clock.setFixedTime(new Date(midnight.getTime() + 60000));
     await start(page);
-    await page.route(`${backend}/xtream?**`, async (route) => {
+    await routeXtream(page, async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_short_epg'
@@ -198,75 +198,11 @@ test('Left opens hidden live controls directly into channels; absent EPG remains
     expect(await video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
 });
 
-test('returning to playing channel cancels a delayed switch; failed switch retry targets the requested channel', async ({
-    page,
-}) => {
-    await start(page);
-    await addSource(page, 'stalker');
-    const video = await playLive(page);
-    await page.getByRole('button', { name: 'Channels', exact: true }).click();
-    const drawer = page.getByRole('dialog', { name: 'Channel browser' });
-    const first = drawer.locator('.channel').first();
-    const second = drawer.locator('.channel').nth(1);
-    const originalKey = await first.getAttribute('data-focus');
-    const nextKey = await second.getAttribute('data-focus');
-    const loads = await video.getAttribute('data-loads');
-    let release: () => void = () => undefined;
-    const hold = new Promise<void>((resolve) => {
-        release = resolve;
-    });
-    let requests = 0;
-    let mode: 'hold' | 'fail' | 'success' = 'hold';
-    await page.route(`${backend}/stalker?**`, async (route) => {
-        if (
-            new URL(route.request().url()).searchParams.get('action') !==
-            'create_link'
-        )
-            return route.fallback();
-        requests++;
-        if (mode === 'fail')
-            return route.fulfill({ status: 503, body: 'Unavailable' });
-        const response = await route.fetch();
-        if (mode === 'hold') await hold;
-        try {
-            await route.fulfill({ response });
-        } catch {
-            /* Latest selection aborts the old request. */
-        }
-    });
-    await second.click();
-    await expect.poll(() => requests).toBe(1);
-    await first.click();
-    release();
-    await page.waitForTimeout(300);
-    await expect(drawer.locator('.channel.is-playing')).toHaveAttribute(
-        'data-focus',
-        originalKey!
-    );
-    await expect(video).toHaveAttribute('data-loads', loads!);
-    mode = 'fail';
-    await second.click();
-    await expect(drawer.getByRole('alert')).toContainText(
-        'could not be resolved'
-    );
-    await expect(drawer.locator('.channel.is-playing')).toHaveAttribute(
-        'data-focus',
-        originalKey!
-    );
-    mode = 'success';
-    await drawer.getByRole('button', { name: 'Retry playback' }).click();
-    await expect(drawer.locator('.channel.is-playing')).toHaveAttribute(
-        'data-focus',
-        nextKey!
-    );
-    await expect(drawer.getByRole('alert')).toHaveCount(0);
-});
-
 test('channel drawer restores a playing row beyond its first window and preserves category browsing', async ({
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/parse?**`, (route) =>
+    await routePlaylist(page, (route) =>
         route.fulfill({
             json: {
                 playlist: {

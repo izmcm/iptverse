@@ -1,6 +1,5 @@
-import { normalizeStalkerMacAddress } from '@iptvnator/shared/interfaces';
 import { httpUrl, Source } from './index';
-export type SourceDraft = Omit<Source, 'id' | 'endpoint' | 'full' | 'token'>;
+export type SourceDraft = Omit<Source, 'id'>;
 /** Narrow incoming phone data; transport/session fields never cross this boundary. */
 export function parseSourceDraft(value: unknown): SourceDraft {
     if (!value || typeof value !== 'object' || Array.isArray(value))
@@ -16,7 +15,7 @@ export function parseSourceDraft(value: unknown): SourceDraft {
         return trim ? text.trim() : text;
     };
     const provider = field('provider');
-    if (!['xtream', 'stalker', 'm3u'].includes(provider))
+    if (!['xtream', 'm3u'].includes(provider))
         throw new Error('Choose a source type.');
     const name = field('name');
     if (!name || name.length > 100)
@@ -26,24 +25,11 @@ export function parseSourceDraft(value: unknown): SourceDraft {
         provider: provider as Source['provider'],
         url: httpUrl(field('url')),
     };
-    if (provider !== 'm3u') {
+    if (provider === 'xtream') {
         source.username = field('username');
-        source.password = field('password', provider !== 'stalker');
-        if (provider === 'xtream' && (!source.username || !source.password))
+        source.password = field('password');
+        if (!source.username || !source.password)
             throw new Error('Enter the Xtream username and password.');
-    }
-    if (provider === 'stalker') {
-        const mac = normalizeStalkerMacAddress(field('macAddress'));
-        if (!mac) throw new Error('Enter a valid MAG MAC address.');
-        source.macAddress = mac;
-        for (const key of [
-            'serialNumber',
-            'deviceId1',
-            'deviceId2',
-            'signature1',
-            'signature2',
-        ] as const)
-            source[key] = field(key, false);
     }
     return source;
 }

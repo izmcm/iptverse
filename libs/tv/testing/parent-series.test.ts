@@ -12,11 +12,11 @@ import {
 const source: Source = {
     id: 'source',
     name: 'Fixture',
-    provider: 'stalker',
+    provider: 'xtream',
     url: 'https://fixture.invalid',
 };
 const parent: Media = {
-    id: identity(source, 'series', 'movie:7'),
+    id: identity(source, 'series', '7'),
     sourceId: source.id,
     providerId: '7',
     kind: 'series',
@@ -42,12 +42,11 @@ const client = (catalog: ProviderClient['catalog']) =>
             movies: true,
             series: true,
             epg: false,
-            vodSeries: true,
         },
     }) as ProviderClient;
 const signal = () => new AbortController().signal;
 
-test('historical series details find their exact VOD parent across pages instead of a same-title series', async () => {
+test('historical series details find their exact parent across pages instead of a same-title series', async () => {
     const calls: unknown[] = [];
     const provider = client(async (kind, _category, page, query) => {
         calls.push([kind, page, query]);
@@ -63,8 +62,8 @@ test('historical series details find their exact VOD parent across pages instead
         parent
     );
     assert.deepEqual(calls, [
-        ['movie', 0, parent.title],
-        ['movie', 1, parent.title],
+        ['series', 0, parent.title],
+        ['series', 1, parent.title],
     ]);
     assert.equal(episode.raw.cmd, 'keep-episode-command');
     assert.equal(episode.poster, 'https://fixture.invalid/still.jpg');

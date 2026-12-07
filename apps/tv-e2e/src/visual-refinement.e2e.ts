@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addSource, backend, nav, start, cardAction } from './helpers';
+import { addSource, nav, start, cardAction, routeXtream } from './helpers';
 
 test('compact page headers leave room for posters and remove prototype chrome at TV widths', async ({
     page,
@@ -168,7 +168,7 @@ test('channel logos fall back to an SVG for missing and broken images in live TV
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/xtream?**`, async (route) => {
+    await routeXtream(page, async (route) => {
         const response = await route.fetch();
         const data = await response.json();
         if (
@@ -205,74 +205,4 @@ test('channel logos fall back to an SVG for missing and broken images in live TV
     await page.locator('.channel-card').first().focus();
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('.channel-card').nth(1)).toBeFocused();
-});
-
-test('historical Stalker favorites and progress recover raw covers without rewriting playback data', async ({
-    page,
-}) => {
-    await start(page);
-    await addSource(page, 'stalker', { mac: '00:1A:79:00:00:07' });
-    await nav(page, 'Movies');
-    await page.locator('.poster-card').first().click();
-    await page.getByRole('button', { name: 'Add to favorites' }).click();
-    await expect(
-        page.getByRole('button', { name: 'Saved', exact: false }).first()
-    ).toBeVisible();
-    await page.evaluate(
-        () =>
-            new Promise<void>((resolve, reject) => {
-                const request = indexedDB.open('iptvnator-tv-user-data', 1);
-                request.onsuccess = () => {
-                    const db = request.result;
-                    const tx = db.transaction('state', 'readwrite');
-                    const store = tx.objectStore('state');
-                    const read = store.get('user');
-                    read.onsuccess = () => {
-                        const saved = read.result;
-                        const item = saved.data.favorites[0];
-                        // Reproduce a historical snapshot from before the artwork mapper fix.
-                        item.raw.cover = '';
-                        item.raw.screenshot_uri = new URL(item.poster).pathname;
-                        delete item.poster;
-                        const progress = {
-                            item,
-                            seconds: 90,
-                            duration: 600,
-                            updated: Date.now(),
-                        };
-                        saved.data.history = [progress];
-                        saved.data.positions[item.id] = progress;
-                        store.put(saved, 'user');
-                    };
-                    tx.oncomplete = () => {
-                        db.close();
-                        resolve();
-                    };
-                    tx.onerror = () => {
-                        db.close();
-                        reject(new Error('Fixture write failed'));
-                    };
-                };
-            })
-    );
-    await page.reload();
-    const resume = page.locator('.resume-card');
-    await expect(resume.locator('img')).toHaveAttribute(
-        'src',
-        /\/assets\/marketing\/poster\//
-    );
-    await expect(resume.locator('progress')).toHaveAttribute('value', '90');
-    await expect(resume.locator('progress')).toHaveAttribute('max', '600');
-    await expect
-        .poll(() =>
-            resume
-                .locator('img')
-                .evaluate((e: HTMLImageElement) => e.naturalWidth)
-        )
-        .toBeGreaterThan(0);
-    await nav(page, 'Favorites');
-    await expect(page.locator('.poster-card img')).toHaveAttribute(
-        'src',
-        /\/assets\/marketing\/poster\//
-    );
 });

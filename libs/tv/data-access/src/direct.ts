@@ -3,17 +3,15 @@ import { normalizeXtreamServerUrl } from '@iptvnator/shared/interfaces';
 import { ProviderRequestError } from './transport';
 
 /**
- * Talks to the provider from the TV itself, without a backend. Packaged Tizen
- * and webOS apps are not bound by CORS, so Xtream and M3U work directly.
- * Stalker needs MAG headers (Cookie, User-Agent) that a browser cannot set.
+ * Talks to the provider from the TV itself. Packaged Tizen and webOS apps are
+ * not bound by CORS, so Xtream and M3U work directly.
  */
 export async function directRequest(
-    route: 'xtream' | 'stalker' | 'parse',
+    route: 'xtream' | 'parse',
     params: Record<string, string | number>,
     signal: AbortSignal,
     endpoint: string
 ): Promise<unknown> {
-    if (route === 'stalker') throw new ProviderRequestError(501, true); // ponytail: Stalker still needs a backend
     const url = new URL(
         route === 'xtream'
             ? `${normalizeXtreamServerUrl(endpoint)}/player_api.php`

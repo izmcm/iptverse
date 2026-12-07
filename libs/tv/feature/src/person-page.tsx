@@ -104,7 +104,7 @@ export function PersonPage({
                             <span class="muted">{credits.length}</span>
                         </h2>
                         <span class="muted">
-                            Choose a title to find it in this portal
+                            Choose a title to find it in this source
                         </span>
                     </div>
                     {lookup.state ? (
@@ -115,7 +115,7 @@ export function PersonPage({
                         >
                             {lookup.state.busy ? (
                                 <>
-                                    Searching this portal for “
+                                    Searching this source for “
                                     {lookup.state.credit.title}”…{' '}
                                     <button onClick={lookup.cancel}>
                                         Cancel search
@@ -123,7 +123,7 @@ export function PersonPage({
                                 </>
                             ) : lookup.state.error ? (
                                 <>
-                                    Could not finish the portal search. Check
+                                    Could not finish the source search. Check
                                     the connection and retry.{' '}
                                     <button
                                         onClick={() =>
@@ -134,16 +134,16 @@ export function PersonPage({
                                             )
                                         }
                                     >
-                                        Retry portal search
+                                        Retry source search
                                     </button>
                                 </>
                             ) : lookup.state.result?.status === 'missing' ? (
                                 <>
                                     “{lookup.state.credit.title}” is not
-                                    available in this portal.
+                                    available in this source.
                                 </>
                             ) : lookup.state.result?.status === 'choices' ? (
-                                'Choose a version available in this portal:'
+                                'Choose a version available in this source:'
                             ) : null}
                         </div>
                     ) : null}

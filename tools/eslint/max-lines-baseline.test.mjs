@@ -57,15 +57,7 @@ describe('max-lines config', () => {
             assert.equal(
                 (
                     await ruleFor(
-                        'libs/shared/interfaces/src/lib/electron-api.interface.ts'
-                    )
-                )[0],
-                0
-            );
-            assert.equal(
-                (
-                    await ruleFor(
-                        'libs/shared/interfaces/src/lib/theme.enum.ts'
+                        'libs/shared/interfaces/src/lib/language.enum.ts'
                     )
                 )[1].max,
                 MAX_LINES_PROD
@@ -73,7 +65,7 @@ describe('max-lines config', () => {
             assert.equal(
                 (
                     await ruleFor(
-                        'libs/shared/interfaces/src/lib/theme-presets.spec.ts'
+                        'libs/shared/interfaces/src/lib/language.enum.spec.ts'
                     )
                 )[1].max,
                 MAX_LINES_TEST

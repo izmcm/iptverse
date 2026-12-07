@@ -2,12 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 import type { UserData } from '@iptvnator/tv/util';
 import {
     addSource,
-    backend,
     chooseTv,
     disableUpNextAndAutoplay,
     moreAction,
     nav,
     start,
+    routeXtream,
 } from './helpers';
 import { playLive, prepareLiveMedia } from './live-media';
 
@@ -49,118 +49,12 @@ async function drawerChannel(page: Page, index: number) {
     return id;
 }
 
-for (const control of ['player-back', 'player-playlist']) {
-    test(`TV daily comfort ${control} retires a pending Previous before leaving fullscreen`, async ({
-        page,
-    }) => {
-        await start(page);
-        await addSource(page, 'stalker', { name: 'Synthetic Live' });
-        const video = await playLive(page);
-        await drawerChannel(page, 0);
-        const current = await drawerChannel(page, 1);
-        const loads = await video.getAttribute('data-loads');
-        let release: () => void = () => undefined;
-        const held = new Promise<void>((resolve) => {
-            release = resolve;
-        });
-        let requests = 0;
-        await page.route(`${backend}/stalker?**`, async (route) => {
-            if (
-                new URL(route.request().url()).searchParams.get('action') !==
-                'create_link'
-            )
-                return route.fallback();
-            requests++;
-            const response = await route.fetch();
-            await held;
-            try {
-                await route.fulfill({ response });
-            } catch {
-                /* Canceled request. */
-            }
-        });
-        try {
-            await page.locator('[data-focus="player-previous"]').click();
-            await expect.poll(() => requests).toBe(1);
-            await page.locator(`[data-focus="${control}"]`).click();
-            await expect(page.locator('.native-player.preview')).toBeVisible();
-            release();
-            await page.waitForTimeout(500);
-            await expect(page.locator('.native-player.preview')).toBeVisible();
-            await expect(video).toHaveAttribute('data-loads', loads!);
-            expect((await saved(page)).history[0].item.id).toBe(current);
-        } finally {
-            release();
-        }
-    });
-}
-
-test('TV daily comfort an older delayed launch cannot borrow a newer manual watched revision', async ({
-    page,
-}) => {
-    await start(page);
-    await addSource(page, 'stalker', { name: 'Synthetic Movies' });
-    await prepareLiveMedia(page);
-    await nav(page, 'Movies');
-    await page.locator('.poster-card').first().click();
-    let release: () => void = () => undefined;
-    const held = new Promise<void>((resolve) => {
-        release = resolve;
-    });
-    let requests = 0;
-    await page.route(`${backend}/stalker?**`, async (route) => {
-        if (
-            new URL(route.request().url()).searchParams.get('action') !==
-            'create_link'
-        )
-            return route.fallback();
-        requests++;
-        const response = await route.fetch();
-        await held;
-        try {
-            await route.fulfill({ response });
-        } catch {
-            /* Retired playback. */
-        }
-    });
-    try {
-        await page.locator('[data-focus="detail-play"]').click();
-        await expect.poll(() => requests).toBe(1);
-        await moreAction(page, 'Mark watched');
-        await expect(page.locator('.watch-status').first()).toContainText(
-            'Watched'
-        );
-        const marked = Object.values((await saved(page)).positions)[0];
-        expect(marked.watched).toBe(true);
-        release();
-        await expect
-            .poll(() =>
-                page
-                    .locator('video')
-                    .evaluate((v: HTMLVideoElement) => v.currentTime)
-            )
-            .toBeGreaterThan(0.1);
-        await page.getByRole('button', { name: 'Pause', exact: false }).click();
-        await expect
-            .poll(
-                async () =>
-                    (await saved(page)).positions[marked.item.id]?.watched
-            )
-            .toBe(true);
-        expect((await saved(page)).positions[marked.item.id].revision).toBe(
-            marked.revision
-        );
-    } finally {
-        release();
-    }
-});
-
 test('TV daily comfort VOD resume ended Next and Live Previous share one player and preserve saved state', async ({
     page,
 }) => {
     await start(page);
     await disableUpNextAndAutoplay(page);
-    await page.route('**/xtream?**', async (route) => {
+    await routeXtream(page, async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_series_info'

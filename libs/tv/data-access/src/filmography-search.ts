@@ -85,10 +85,7 @@ export async function findFilmographyTitle(
     signal: AbortSignal
 ): Promise<FilmographyMatch> {
     const kind = credit.mediaType === 'movie' ? 'movie' : 'series';
-    const catalogs: Kind[] =
-        kind === 'series' && provider.capabilities.vodSeries
-            ? ['series', 'movie']
-            : [kind];
+    const catalogs: Kind[] = [kind];
     const queries = [
         ...new Set(
             [credit.title, credit.originalTitle].filter(
@@ -147,6 +144,6 @@ export async function findFilmographyTitle(
         }
     }
     if (matches.size) return bestMatch(matches);
-    if (incomplete) throw new Error('Portal search is incomplete.');
+    if (incomplete) throw new Error('Source search is incomplete.');
     return { status: 'missing' };
 }

@@ -3,15 +3,7 @@ import { workspaceRoot } from '@nx/devkit';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { mkdir } from 'node:fs/promises';
-import {
-    chooseTv,
-    addSource,
-    backend,
-    fillTvField,
-    nav,
-    start,
-    useBackend,
-} from './helpers';
+import { chooseTv, addSource, fillTvField, nav, start } from './helpers';
 import { enableMarketingTmdb } from './marketing-tmdb';
 
 test('a physical key starts editing a focused TV field without OK', async ({
@@ -66,7 +58,6 @@ test('an invalid source submission keeps native validation visible', async ({
     await start(page);
     const name = page.getByRole('textbox', { name: 'Name', exact: true });
     const url = page.getByLabel('Provider URL');
-    await fillTvField(page.getByLabel('IPTVnator backend URL'), backend);
     await name.focus();
     await expect(name).toHaveJSProperty('readOnly', true);
 
@@ -92,67 +83,11 @@ test('packaged classic script boots and connects from file protocol', async ({
     await expect(
         page.getByRole('heading', { name: 'Sources', exact: true })
     ).toBeVisible();
-    await useBackend(page);
     await addSource(page, 'xtream');
     await expect(page.locator('.hero h1')).not.toHaveText(
         'Make yourself at home.'
     );
     expect(errors).toEqual([]);
-});
-test('remote arrows can leave source fields and reach native disclosure controls', async ({
-    page,
-}) => {
-    await start(page);
-    await expect(
-        page
-            .getByRole('navigation')
-            .getByRole('button', { name: 'Sources', exact: true })
-    ).toBeFocused();
-    const backend = page.getByLabel('IPTVnator backend URL');
-    await backend.focus();
-    await page.keyboard.press('ArrowDown');
-    await expect(
-        page.getByText('Backend access token (if required)', { exact: true })
-    ).toBeFocused();
-    const name = page.getByLabel('Name', { exact: true });
-    await name.focus();
-    await page.keyboard.press('ArrowLeft');
-    await expect(name).not.toBeFocused();
-    await name.press('Enter');
-    await page.keyboard.press('ArrowLeft');
-    await expect(name).toBeFocused();
-    await page.keyboard.press('ArrowDown');
-    await expect(page.getByLabel('Provider URL')).toBeFocused();
-    await page.getByRole('button', { name: 'STALKER', exact: true }).click();
-    await page.getByLabel('MAC address').focus();
-    await page.keyboard.press('ArrowDown');
-    const disclosure = page.getByText('Existing MAG device identity', {
-        exact: true,
-    });
-    await expect(disclosure).toBeFocused();
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('ArrowDown');
-    await expect(page.getByLabel('Serial number')).toBeFocused();
-    await nav(page, 'Settings');
-    await page.evaluate(
-        () =>
-            new Promise<void>((resolve) =>
-                requestAnimationFrame(() =>
-                    requestAnimationFrame(() => resolve())
-                )
-            )
-    );
-    await page.getByRole('tab', { name: 'Appearance', exact: false }).click();
-    const layout = page.getByLabel('Home composition');
-    await layout.focus();
-    await page.keyboard.press('Enter');
-    await expect(
-        page.getByRole('dialog', { name: 'Home composition', exact: true })
-    ).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(layout).toBeFocused();
-    await page.keyboard.press('ArrowLeft');
-    await expect(layout).not.toBeFocused();
 });
 test('cinema/showcase, direct catalog diagnostic and TV layout widths', async ({
     page,
@@ -292,11 +227,6 @@ test('cinema/showcase, direct catalog diagnostic and TV layout widths', async ({
         path: join(workspaceRoot, 'dist/tv-verification/cinema-series.png'),
     });
     await nav(page, 'Settings');
-    await page.getByRole('tab', { name: 'Connection', exact: false }).click();
-    await page.getByRole('button', { name: 'Test direct access' }).click();
-    await expect(page.locator('.probe [role=status]')).toContainText(
-        'directly readable'
-    );
     await page.getByRole('tab', { name: 'Appearance', exact: false }).click();
     await chooseTv(page, 'Home composition', 'shelf');
     await page.getByRole('button', { name: 'Save settings' }).click();
