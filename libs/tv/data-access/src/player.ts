@@ -5,6 +5,14 @@ import {
     needsHlsJs,
     resolveShellStream,
 } from './hls-fallback';
+/**
+ * play() rejects with AbortError when pause() or a new load interrupts it, as
+ * when the viewer pauses before a film starts. That is not a failure: real
+ * media errors arrive as the video's error event.
+ */
+const interrupted = (error: unknown) =>
+    error instanceof DOMException && error.name === 'AbortError';
+
 /** Owns the only native video element. History begins at `playing`, never at intent. */
 export class NativePlayer {
     item?: Media;
@@ -145,7 +153,7 @@ export class NativePlayer {
         } catch (error) {
             const reason =
                 error instanceof DOMException ? error.name : 'MediaError';
-            if (this.generation === generation)
+            if (this.generation === generation && !interrupted(error))
                 this.failure(
                     `Playback did not start (${reason}). Press Play to retry. This stream may need unsupported media headers or codecs.`
                 );
@@ -217,9 +225,9 @@ export class NativePlayer {
     }
     resume() {
         if (this.restore?.failed) this.startRestore(this.restore.target);
-        this.video
-            .play()
-            .catch(() => this.failure('Playback could not resume.'));
+        this.video.play().catch((error) => {
+            if (!interrupted(error)) this.failure('Playback could not resume.');
+        });
     }
     pause() {
         this.video.pause();
