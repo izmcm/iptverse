@@ -38,11 +38,6 @@ import {
     buildMarketingVodDetails,
 } from './generators/marketing.generator.js';
 import {
-    buildPerformancePortalFixture,
-    buildPerformanceSeriesInfo,
-    buildPerformanceVodDetails,
-} from './generators/performance.generator.js';
-import {
     getScenario,
     LONG_PROGRAMME_TITLE,
     ScenarioConfig,
@@ -61,12 +56,6 @@ export interface PortalData {
 
 function generatePortalData(username: string, password: string): PortalData {
     const scenario = getScenario(username, password);
-    if (scenario.performanceFixture === 'catalog-100k') {
-        return {
-            scenario,
-            ...buildPerformancePortalFixture(),
-        };
-    }
     faker.seed(scenario.seed);
     const {
         categoryCount,
@@ -123,15 +112,13 @@ function generatePortalData(username: string, password: string): PortalData {
         });
     }
     // Pre-populate series info cache
-    if (!scenario.deferSeriesDetails) {
-        for (const s of seriesItems) {
-            const cacheKey = detailCacheKey(username, password, s.series_id);
-            if (!seriesInfoCache.has(cacheKey)) {
-                seriesInfoCache.set(
-                    cacheKey,
-                    generateSeriesInfo(s, seasonsPerSeries, episodesPerSeason)
-                );
-            }
+    for (const s of seriesItems) {
+        const cacheKey = detailCacheKey(username, password, s.series_id);
+        if (!seriesInfoCache.has(cacheKey)) {
+            seriesInfoCache.set(
+                cacheKey,
+                generateSeriesInfo(s, seasonsPerSeries, episodesPerSeason)
+            );
         }
     }
     return {
@@ -170,11 +157,9 @@ export function getVodDetails(
         }
         vodDetailsCache.set(
             cacheKey,
-            data.scenario.performanceFixture === 'catalog-100k'
-                ? buildPerformanceVodDetails(stream)
-                : data.scenario.marketingFixture
-                  ? buildMarketingVodDetails(stream)
-                  : generateVodDetails(stream)
+            data.scenario.marketingFixture
+                ? buildMarketingVodDetails(stream)
+                : generateVodDetails(stream)
         );
     }
     return vodDetailsCache.get(cacheKey) ?? null;
@@ -192,19 +177,17 @@ export function getSeriesInfo(
         if (!series) return null;
         seriesInfoCache.set(
             cacheKey,
-            data.scenario.performanceFixture === 'catalog-100k'
-                ? buildPerformanceSeriesInfo(series)
-                : data.scenario.marketingFixture
-                  ? buildMarketingSeriesInfo(
-                        series,
-                        data.scenario.seasonsPerSeries,
-                        data.scenario.episodesPerSeason
-                    )
-                  : generateSeriesInfo(
-                        series,
-                        data.scenario.seasonsPerSeries,
-                        data.scenario.episodesPerSeason
-                    )
+            data.scenario.marketingFixture
+                ? buildMarketingSeriesInfo(
+                      series,
+                      data.scenario.seasonsPerSeries,
+                      data.scenario.episodesPerSeason
+                  )
+                : generateSeriesInfo(
+                      series,
+                      data.scenario.seasonsPerSeries,
+                      data.scenario.episodesPerSeason
+                  )
         );
     }
     return seriesInfoCache.get(cacheKey) ?? null;

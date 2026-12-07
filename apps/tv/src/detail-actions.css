@@ -112,7 +112,7 @@ button.more-actions {
     height: 252px;
     overflow: hidden;
     border-radius: var(--tv-control-radius);
-    background: linear-gradient(145deg, #263e31, #141e1a);
+    background: linear-gradient(145deg, #2c263e, #17141e);
 }
 .episode-still {
     position: absolute;

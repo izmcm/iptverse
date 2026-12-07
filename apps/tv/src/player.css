@@ -200,7 +200,7 @@
     margin: 0 auto var(--tv-space-3);
     padding: var(--tv-space-2) var(--tv-space-3);
     border-radius: var(--tv-control-radius);
-    background: rgba(11, 15, 14, 0.9);
+    background: rgba(12, 11, 15, 0.9);
     text-align: center;
 }
 

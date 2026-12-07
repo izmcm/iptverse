@@ -1,13 +1,13 @@
-# IPTVnator TV app
+# IPTVerse TV app
 
 The Preact/Vite client that runs on Samsung (Tizen), LG (webOS) and Fire TV.
 Each platform packages the same build:
 
-| Platform             | Package            | Guide                                     |
-| -------------------- | ------------------ | ----------------------------------------- |
-| Samsung Tizen 5.5+   | `IPTVnator-TV.wgt` | [Samsung guide](tizen/README.md)          |
-| LG webOS 5+          | `IPTVnator-TV.ipk` | [below](#lg-webos)                        |
-| Fire TV / Android TV | `IPTVnator-TV.apk` | [Fire TV shell](../../tv-shell/README.md) |
+| Platform             | Package        | Guide                                     |
+| -------------------- | -------------- | ----------------------------------------- |
+| Samsung Tizen 5.5+   | `IPTVerse.wgt` | [Samsung guide](tizen/README.md)          |
+| LG webOS 5+          | `IPTVerse.ipk` | [below](#lg-webos)                        |
+| Fire TV / Android TV | `IPTVerse.apk` | [Fire TV shell](../../tv-shell/README.md) |
 
 The TV talks to Xtream and M3U providers itself; there is no server to host.
 The Fire TV APK carries a small loopback server that fetches provider APIs
@@ -49,10 +49,10 @@ off, offers **Update now**, and can follow an open pull request's build
     pnpm exec ares-novacom --device living-room-tv --getkey
     ```
 
-3. Install the `IPTVnator-TV.ipk` from the release, or one you built:
+3. Install the `IPTVerse.ipk` from the release, or one you built:
 
     ```sh
-    pnpm exec ares-install --device living-room-tv IPTVnator-TV.ipk
+    pnpm exec ares-install --device living-room-tv IPTVerse.ipk
     pnpm exec ares-launch --device living-room-tv com.iptvnator.tv.prototype
     ```
 

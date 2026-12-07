@@ -2,21 +2,21 @@
  * TV design tokens for a 1920×1080 canvas viewed from about three metres.
  * Type: nothing below 22px; serif only for content and channel titles.
  * Spacing: 8px base, 64×48 safe area, one left content edge.
- * Colour: mint marks focus and progress only (see focus.css).
+ * Colour: violet marks focus and progress only (see focus.css).
  */
 :root {
     /* Colour */
-    --tv-bg: #0b0f0e;
-    --tv-surface: #141c19;
-    --tv-control: #202c28;
-    --tv-control-hover: #2a3a34;
-    --tv-text: #eef3f1;
-    --tv-muted: #b9c6c1;
-    --tv-accent: #8fe3c4;
-    --tv-on-accent: #0b2117;
+    --tv-bg: #0c0b0f;
+    --tv-surface: #16141c;
+    --tv-control: #23202c;
+    --tv-control-hover: #2e2a3a;
+    --tv-text: #efeef3;
+    --tv-muted: #bcb9c6;
+    --tv-accent: #b69cff;
+    --tv-on-accent: #110b21;
     --tv-live: #e5484d;
-    --tv-line: #2a3832;
-    --tv-scroll-thumb: #526b5c;
+    --tv-line: #2e2a38;
+    --tv-scroll-thumb: #58526b;
     --app-focus-ring-color: var(--tv-accent);
 
     /* Type families */

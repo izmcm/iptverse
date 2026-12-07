@@ -1,5 +1,5 @@
 /*
- * IPTVnator TV loader (Samsung, LG and the Fire TV APK). It runs the newest
+ * IPTVerse loader (Samsung, LG and the Fire TV APK). It runs the newest
  * app this TV has: the build packaged with the app, or one it downloaded.
  *
  * - With automatic updates on (the default), after the app shows it reads a
@@ -19,7 +19,7 @@
  * needs a reinstall; this only replaces the JavaScript bundle.
  */
 (function () {
-    var ROOT = 'https://raw.githubusercontent.com/izmcm/iptvnator/';
+    var ROOT = 'https://raw.githubusercontent.com/izmcm/iptverse/';
     var BUNDLED = {
         src: __BUNDLED_SRC__,
         build: __BUNDLED_BUILD__,

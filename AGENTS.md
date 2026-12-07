@@ -1,6 +1,6 @@
 # Repository guidance
 
-This fork builds only the IPTVnator TV app: one Preact/Vite client (`apps/tv`,
+This fork builds only IPTVerse, a TV app based on IPTVnator: one Preact/Vite client (`apps/tv`,
 `libs/tv/*`) packaged for Samsung Tizen (.wgt), LG webOS (.ipk) and Fire TV
 (the Android shell in `tv-shell`, which bundles the same app). The TV talks to
 Xtream and M3U providers directly; there is no server to host.

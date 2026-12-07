@@ -1,10 +1,10 @@
 /*
  * One focus language. Loaded last so it wins over component styles.
  *
- * - Focus: the mint ring, used for nothing else. Action buttons also take a
- *   mint fill; cards scale to 1.06 (transform only); list rows and dense grid
+ * - Focus: the violet ring, used for nothing else. Action buttons also take a
+ *   violet fill; cards scale to 1.06 (transform only); list rows and dense grid
  *   cells keep their fill and show the ring.
- * - Selected (active nav item, tab, season, category, day): a mint bar.
+ * - Selected (active nav item, tab, season, category, day): a violet bar.
  * - On (Saved, favourite): a filled icon, never a border.
  * - Empty, unavailable choices: 40% and not focusable (disabled).
  */
@@ -27,7 +27,7 @@ button:focus span {
     color: inherit;
 }
 
-/* Selected: a mint bar, never a ring. */
+/* Selected: a violet bar, never a ring. */
 button[aria-pressed='true'],
 nav button[aria-current='page'],
 .settings-categories [aria-selected='true'],
@@ -42,7 +42,7 @@ nav button[aria-current='page'],
     box-shadow: inset 0 -5px 0 var(--tv-accent);
 }
 
-/* A focused choice is a focused button first: mint fill, dark text. */
+/* A focused choice is a focused button first: violet fill, dark text. */
 nav button:focus,
 .favorite-types button:focus,
 .filters button:focus,

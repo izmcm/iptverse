@@ -54,7 +54,7 @@ test('compact page headers leave room for posters and remove prototype chrome at
         'THE EVENING IS YOURS'
     );
     await expect(page.locator('main')).not.toContainText(
-        'IPTVnator TV · Prototype'
+        'IPTVerse · Prototype'
     );
     await expect(page.locator('main')).not.toContainText('Arrows · OK · Back');
     await expect(page.locator('[data-focus="detail-back"]')).toBeVisible();

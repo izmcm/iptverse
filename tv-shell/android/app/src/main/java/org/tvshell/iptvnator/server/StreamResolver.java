@@ -43,7 +43,7 @@ final class StreamResolver {
                 connection.setInstanceFollowRedirects(false);
                 connection.setConnectTimeout(TIMEOUT_MS);
                 connection.setReadTimeout(TIMEOUT_MS);
-                connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) IPTVnator TV");
+                connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) IPTVerse");
                 int status = connection.getResponseCode();
                 if (status < 300 || status >= 400) return current;
                 String location = connection.getHeaderField("Location");

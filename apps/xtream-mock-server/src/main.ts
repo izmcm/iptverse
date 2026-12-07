@@ -1,6 +1,5 @@
 import { createServer } from 'node:http';
 import {
-    createXtreamMockServerShutdown,
     createXtreamMockApp,
     parseXtreamMockServerEnvironment,
 } from './app/server.js';
@@ -16,11 +15,8 @@ function start(): void {
         process.exit(1);
     }
 
-    const application = createXtreamMockApp(options);
-    const server = createServer(application);
-    const shutdownServer = createXtreamMockServerShutdown(server, application);
+    const server = createServer(createXtreamMockApp(options));
     const displayHost = options.host === '::1' ? '[::1]' : options.host;
-    let shuttingDown = false;
 
     server.on('error', (error: NodeJS.ErrnoException) => {
         if (error.code === 'EADDRINUSE') {
@@ -37,19 +33,13 @@ function start(): void {
         const origin = `http://${displayHost}:${options.port}`;
         console.log(`[xtream-mock] Listening on ${origin}`);
         console.log(`[xtream-mock] Direct API: ${origin}/player_api.php`);
-        console.log(`[xtream-mock] PWA proxy:  ${origin}/xtream`);
         console.log(`[xtream-mock] Health:     ${origin}/health`);
-        if (options.control?.enabled) {
-            console.log('[xtream-mock] Performance control enabled');
-        }
     });
 
     const shutdown = () => {
-        if (!shuttingDown) {
-            shuttingDown = true;
-            console.log('\n[xtream-mock] Shutting down...');
-        }
-        void shutdownServer().then(() => process.exit(0));
+        console.log('[xtream-mock] Shutting down...');
+        server.closeAllConnections();
+        server.close(() => process.exit(0));
     };
 
     process.on('SIGINT', shutdown);

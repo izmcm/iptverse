@@ -1,4 +1,4 @@
-name: 'IPTVnator CodeQL config'
+name: 'IPTVerse CodeQL config'
 
 # The mock server is a development/E2E fixture. They bind to loopback by
 # default (HOST=0.0.0.0 is an explicit opt-in for pointing a phone/STB at
