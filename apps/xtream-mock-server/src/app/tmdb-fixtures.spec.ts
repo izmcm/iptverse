@@ -103,22 +103,4 @@ describe('fictional TMDB fixture', () => {
             );
         }
     });
-
-    it('does not enable the demo API in performance control mode', async () => {
-        const performance = await startLoopbackServer(
-            createXtreamMockApp({
-                host: '127.0.0.1',
-                port: 0,
-                control: { enabled: true, token: 'synthetic-control-token' },
-            })
-        );
-        try {
-            expect(
-                (await fetch(`${performance.origin}/tmdb/3/configuration`))
-                    .status
-            ).toBe(404);
-        } finally {
-            await performance.close();
-        }
-    });
 });

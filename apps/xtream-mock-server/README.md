@@ -22,30 +22,24 @@ with server `http://localhost:3211`, username `marketing` and password
 The username and the password are the same word. Any other pair gets an
 auto-generated catalog (6 categories of 30 items each).
 
-| Account                   | What it serves                                                                                     |
-| ------------------------- | -------------------------------------------------------------------------------------------------- |
-| `marketing`, `marketing2` | Fictional demo catalog with local artwork, the same in both, used for the screenshots and most E2E |
-| `user1` / `pass1`         | Default catalog, 8 categories of each kind                                                         |
-| `large`, `stress`         | Big catalogs (20 × 200, 16 × 120)                                                                  |
-| `performance`             | 100,000 items, no Faker                                                                            |
-| `category-scroll`         | 800 live categories                                                                                |
-| `series`, `minimal`       | Series-heavy and edge-case catalogs                                                                |
-| `epg`, `epglong`          | Stable programme guide, with a long-title variant                                                  |
-| `tzoffset`                | Panel time zone given as `UTC+3`; the offset comes from the server clock                           |
-| `emptyvod`                | Films with empty metadata                                                                          |
-| `multisrc1`, `multisrc2`  | Two sources sharing one catalog                                                                    |
-| `live-fallback`           | Local HLS failures and a playable TS channel                                                       |
-| `streamdrop`              | Episodes whose stream drops mid-play                                                               |
-| `downloadqueue`           | 4 series of 4 episodes                                                                             |
-| `silent`                  | Film and series details that never answer                                                          |
-| `expired`, `inactive`     | Expired and disabled accounts                                                                      |
+| Account               | What it serves                                                                   |
+| --------------------- | -------------------------------------------------------------------------------- |
+| `marketing`           | Fictional demo catalog with local artwork, used for the screenshots and most E2E |
+| `user1` / `pass1`     | Default catalog, 8 categories of each kind                                       |
+| `large`, `stress`     | Big catalogs (20 × 200, 16 × 120)                                                |
+| `category-scroll`     | 800 live categories                                                              |
+| `series`, `minimal`   | Series-heavy and edge-case catalogs                                              |
+| `epg`, `epglong`      | Stable programme guide, with a long-title variant                                |
+| `tzoffset`            | Panel time zone given as `UTC+3`; the offset comes from the server clock         |
+| `emptyvod`            | Films with empty metadata                                                        |
+| `expired`, `inactive` | Expired and disabled accounts                                                    |
 
 ## Routes
 
 | Route                                                  | What it does                                                                                 |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
 | `GET /player_api.php?username=…&password=…[&action=…]` | Xtream API: account info, categories, streams, `get_vod_info`, `get_series_info`, short EPG… |
-| `GET /live/…`, `/movie/…`, `/series/…`                 | Streams: local media for the demo accounts, a public HLS test stream otherwise               |
+| `GET /live/…`, `/movie/…`, `/series/…`                 | Streams: redirect to a public HLS test stream (the E2E serves its own clip)                  |
 | `GET /playlist.m3u`, `/tv-playlist.m3u`                | M3U playlists                                                                                |
 | `GET /tmdb/3/…`, `/tmdb/t/p/…`                         | Fictional TMDB API and images for the demo catalog (no key needed)                           |
 | `GET /health`, `POST /reset`                           | Health check; clear the generated caches                                                     |
@@ -55,8 +49,7 @@ curl "http://localhost:3211/player_api.php?username=marketing&password=marketing
 ```
 
 The demo artwork lives in `public/marketing/{poster,backdrop,episode}/`;
-missing images fall back to generated SVGs. `src/fixtures` holds the small
-video files the streams use (see its [README](src/fixtures/README.md)).
+missing images fall back to generated SVGs.
 
 ## Screenshots
 
