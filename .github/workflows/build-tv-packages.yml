@@ -19,7 +19,9 @@ on:
     workflow_dispatch:
 
 concurrency:
-    group: build-tv-packages-${{ github.ref }}
+    # A merged pull request's `closed` event runs with github.ref = the base
+    # branch; keying on the PR number keeps it from cancelling the master build.
+    group: build-tv-packages-${{ github.event.pull_request.number || github.ref }}
     cancel-in-progress: true
 
 permissions:
