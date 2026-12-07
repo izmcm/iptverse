@@ -152,12 +152,6 @@ aside {
 .wordmark span {
     color: var(--tv-text);
 }
-.wordmark small {
-    font-size: var(--tv-type-eyebrow);
-    font-weight: 400;
-    letter-spacing: var(--tv-tracking-eyebrow);
-    margin-top: 4px;
-}
 nav {
     display: flex;
     flex-direction: column;
@@ -372,11 +366,6 @@ header .tv-select {
 }
 .hero-number span {
     color: var(--tv-text);
-}
-.hero-number small {
-    font-size: var(--tv-type-eyebrow);
-    letter-spacing: var(--tv-tracking-eyebrow);
-    margin-top: 8px;
 }
 .hero.compact {
     min-height: 320px;
@@ -1194,7 +1183,6 @@ main.live-page {
         padding: 0;
         letter-spacing: -1px;
     }
-    .wordmark small,
     .side-caption {
         display: none;
     }
