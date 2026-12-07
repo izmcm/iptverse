@@ -18,5 +18,4 @@ ffmpeg -f lavfi -i testsrc2=size=160x90:rate=10 -t 60 -c:v libx264 -preset verys
 ```
 
 The mock returns `live.mpegts` only for synthetic live-format account media;
-manifest and denied-segment routes return controlled 200/403 responses. Web and
-Electron E2E tests check advancing playback, not HTTP status alone.
+manifest and denied-segment routes return controlled 200/403 responses.
