@@ -137,3 +137,56 @@ test('native player records only confirmed playback, saves on pause and exposes 
         });
     }
 });
+
+test('pausing before a film starts is not a playback failure', async () => {
+    const dom = new JSDOM('<video></video>');
+    const previous = {
+        document: globalThis.document,
+        window: globalThis.window,
+    };
+    Object.assign(globalThis, {
+        document: dom.window.document,
+        window: dom.window,
+    });
+    const video = dom.window.document.querySelector('video');
+    assert.ok(video);
+    let reject = 'AbortError';
+    Object.defineProperties(video, {
+        load: { value: () => undefined },
+        pause: { value: () => undefined },
+        play: {
+            value: async () => {
+                throw new DOMException('interrupted', reject);
+            },
+        },
+    });
+    const errors: string[] = [];
+    const player = new NativePlayer(
+        video,
+        async () => undefined,
+        (m) => errors.push(m),
+        () => undefined,
+        () => undefined
+    );
+    const item: Media = {
+        id: 'm',
+        sourceId: 's',
+        providerId: '1',
+        kind: 'movie',
+        title: 'Movie',
+        raw: {},
+    };
+    try {
+        await player.play(item, { url: 'https://cdn.invalid/video.mp4' }, 0);
+        player.resume();
+        await new Promise((resolve) => setTimeout(resolve));
+        assert.deepEqual(errors, []);
+        reject = 'NotSupportedError';
+        await player.play(item, { url: 'https://cdn.invalid/video.mp4' }, 0);
+        assert.match(errors[0] ?? '', /NotSupportedError/);
+    } finally {
+        player.dispose();
+        dom.window.close();
+        Object.assign(globalThis, previous);
+    }
+});
