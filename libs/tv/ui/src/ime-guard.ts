@@ -36,6 +36,14 @@ export function installImeGuard() {
         activating = true;
         try {
             release(element);
+            // Without a hint, a field outside a form offers "Next" on Android
+            // TV keyboards, which has nowhere to go and leaves the keyboard
+            // open. Search/Done send Enter, which ends editing below.
+            if (!element.form && !element.hasAttribute('enterkeyhint'))
+                element.setAttribute(
+                    'enterkeyhint',
+                    element.type === 'search' ? 'search' : 'done'
+                );
             // Refocus so firmwares that only summon the keyboard on a focus
             // transition fire for an already-focused field.
             if (document.activeElement === element) element.blur();
@@ -102,8 +110,15 @@ export function installImeGuard() {
         if (guarded.has(element)) {
             event.preventDefault();
             activate(element, true);
-        } else {
+        } else if (element.form) {
             unlockForm(element);
+        } else {
+            // Enter outside a form ends editing: the keyboard closes and the
+            // remote keeps navigating from the field.
+            guarded.add(element);
+            element.readOnly = true;
+            element.blur();
+            element.focus();
         }
     };
     document.addEventListener('focusin', onFocus, true);

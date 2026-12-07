@@ -154,6 +154,9 @@ test('IME guard keeps focus read-only until Enter or click starts editing', (t) 
         false,
         'Enter inside an editable field stays native'
     );
+    assert.equal(input.getAttribute('enterkeyhint'), 'done');
+    assert.equal(input.readOnly, true, 'Enter outside a form ends editing');
+    assert.equal(dom.window.document.activeElement, input, 'focus stays');
     input.blur();
     assert.equal(input.readOnly, true, 'leaving restores read-only');
     input.focus();
