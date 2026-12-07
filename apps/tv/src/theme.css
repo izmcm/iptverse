@@ -1264,21 +1264,6 @@ main.live-page {
     }
 }
 
-.backend-connection {
-    max-width: 900px;
-    margin: 24px 0 32px;
-    padding: 24px;
-    border: 1px solid var(--tv-line);
-    border-radius: 12px;
-    background: var(--tv-surface);
-}
-.backend-connection label {
-    display: block;
-    margin: 18px 0;
-}
-.backend-connection input {
-    width: 100%;
-}
 .connection-status {
     display: flex;
     align-items: center;
@@ -1297,14 +1282,6 @@ main.live-page {
 }
 .connected .connection-dot {
     background: currentColor;
-}
-.backend-results {
-    display: flex;
-    flex-direction: column;
-    margin-top: 18px;
-}
-.backend-results > * {
-    margin-bottom: 12px;
 }
 .phone-setup {
     margin: 28px 0;

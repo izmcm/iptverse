@@ -63,9 +63,7 @@ export function useContent(
         pendingScroll.current = undefined;
     };
     const report = () =>
-        setError(
-            'The request failed. Check your source and backend, then retry.'
-        );
+        setError('The request failed. Check your source, then retry.');
     useLayoutEffect(() => {
         const client = provider.current;
         const lane = browse.current;

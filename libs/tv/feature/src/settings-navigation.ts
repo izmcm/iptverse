@@ -4,8 +4,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 
 export const settingsCategories = [
-    ['connection', 'Connection', 'Home server & diagnostics'],
-    ['library', 'Library & history', 'History & shared sources'],
+    ['connection', 'Sources', 'Refresh channel & title lists'],
+    ['library', 'History', 'Clear viewing history'],
     ['appearance', 'Appearance', 'Home composition'],
     ['epg', 'Programme guide', 'Provider schedules'],
     ['playback', 'Playback', 'Autoplay next episode'],

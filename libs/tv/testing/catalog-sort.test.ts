@@ -109,7 +109,7 @@ test('Xtream sorts the whole catalog before slicing, keeps filters and never reo
     const transport = new Transport((p) =>
         String(p.action).endsWith('categories') ? [] : rows
     );
-    const provider = createProvider(source, transport, async () => undefined);
+    const provider = createProvider(source, transport);
     for (const kind of ['movie', 'series'] as const) {
         const first = await provider.catalog(kind, '', 0, '', signal);
         const next = await provider.catalog(kind, '', 1, '', signal);
@@ -141,94 +141,6 @@ test('Xtream sorts the whole catalog before slicing, keeps filters and never reo
     );
     provider.dispose();
 });
-test('Stalker sort is sent for every page and page cache cannot leak a previous order', async () => {
-    const transport = new Transport((p) =>
-        p.action === 'get_categories'
-            ? { js: [] }
-            : {
-                  js: {
-                      data: Array.from({ length: 14 }, (_, i) => ({
-                          id: `${p.sortby}:${p.p}:${i}`,
-                          name: 'Title',
-                      })),
-                      max_page_items: 14,
-                      total_items: 100,
-                  },
-              }
-    );
-    const provider = createProvider(
-        { ...source, provider: 'stalker', full: false, endpoint: source.url },
-        transport,
-        async () => undefined
-    );
-    for (const kind of ['movie', 'series'] as const) {
-        await provider.catalog(kind, 'group', 0, 'query', signal, 'recent');
-        const next = await provider.catalog(
-            kind,
-            'group',
-            1,
-            'query',
-            signal,
-            'recent'
-        );
-        assert.equal(next.items[0].providerId, 'added:2:0');
-        assert.equal(
-            (await provider.catalog(kind, 'group', 0, 'query', signal, 'title'))
-                .items[0].providerId,
-            'name:1:0'
-        );
-    }
-    const lists = transport.calls.filter(
-        (p) => p.action === 'get_ordered_list'
-    );
-    assert.ok(
-        lists.every((p) => p.category === 'group' && p.search === 'query')
-    );
-    assert.ok(lists.some((p) => p.p === 2 && p.sortby === 'added'));
-    provider.dispose();
-});
-test('Stalker catalogs use the first nonblank title across live, movies and series', async () => {
-    const transport = new Transport((p) =>
-        ['get_categories', 'get_genres'].includes(String(p.action))
-            ? { js: [] }
-            : {
-                  js: {
-                      data: [
-                          { id: '1', o_name: '', name: 'Provider name' },
-                          {
-                              id: '2',
-                              o_name: '   ',
-                              name: '  ',
-                              title: 'Fallback title',
-                          },
-                          {
-                              id: '3',
-                              o_name: 'Original title',
-                              name: 'Translated title',
-                          },
-                      ],
-                      max_page_items: 14,
-                      total_items: 3,
-                  },
-              }
-    );
-    const provider = createProvider(
-        { ...source, provider: 'stalker', full: false, endpoint: source.url },
-        transport,
-        async () => undefined
-    );
-    try {
-        for (const kind of ['live', 'movie', 'series'] as const) {
-            const result = await provider.catalog(kind, '', 0, '', signal);
-            assert.deepEqual(
-                result.items.map((item) => item.title),
-                ['Provider name', 'Fallback title', 'Original title']
-            );
-        }
-    } finally {
-        provider.dispose();
-    }
-});
 test('M3U without added metadata retains source order for recent and sorts titles across all pages', async () => {
     const transport = new Transport(() => ({
         playlist: {
@@ -238,11 +150,7 @@ test('M3U without added metadata retains source order for recent and sorts title
             })),
         },
     }));
-    const provider = createProvider(
-        { ...source, provider: 'm3u' },
-        transport,
-        async () => undefined
-    );
+    const provider = createProvider({ ...source, provider: 'm3u' }, transport);
     await provider.connect(signal);
     assert.equal(
         (await provider.catalog('movie', '', 0, '', signal)).items[0].title,

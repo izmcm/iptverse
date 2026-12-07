@@ -64,9 +64,12 @@ test('writes serialize and rejected transactions never become successful in-memo
     await repository.load();
     await Promise.all([
         repository.update((d) => ({ ...d, activeId: 'one' })),
-        repository.update((d) => ({ ...d, backend: d.activeId })),
+        repository.update((d) => ({
+            ...d,
+            layout: d.activeId === 'one' ? 'shelf' : 'cinema',
+        })),
     ]);
-    assert.equal(repository.data.backend, 'one');
+    assert.equal(repository.data.layout, 'shelf');
     assert.equal(writes.length, 2);
     fail = true;
     await assert.rejects(
@@ -128,8 +131,7 @@ test('Xtream plays a complete catalog pair without waiting for unavailable detai
     }
     const provider = createProvider(
         source,
-        new Unavailable('https://backend.invalid'),
-        async () => undefined
+        new Unavailable('https://backend.invalid')
     );
     const item = {
         id: 'movie',

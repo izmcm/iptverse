@@ -1,9 +1,4 @@
-import { useState } from 'preact/hooks';
-import { LibrarySettings } from './library-settings';
 import { ClearHistory } from './clear-history';
-import { PhoneSetup } from './phone-setup';
-import { BackendConnection } from './backend-connection';
-import { DirectAccessProbe } from './direct-probe';
 import { TmdbSettings } from './tmdb-settings';
 import { SettingsPreferences } from './settings-preferences';
 import {
@@ -16,7 +11,6 @@ import { About, type TvBuildInfo } from './about';
 import { SubtitleSettings } from './subtitle-settings';
 import { RefreshSources } from './refresh-sources';
 import { Updates } from './updates';
-import { shellPhoneSetup } from '@iptvnator/tv/data-access';
 
 export function Settings({
     tv,
@@ -28,7 +22,6 @@ export function Settings({
     buildInfo: TvBuildInfo;
 }) {
     const navigation = useSettingsNavigation(memory);
-    const [phoneRevision, setPhoneRevision] = useState(0);
     return (
         <div
             class="settings-screen"
@@ -38,18 +31,6 @@ export function Settings({
         >
             <div class="settings-toolbar">
                 <p class="muted">Choose a category to adjust settings.</p>
-                {/* Phone settings pair through a home server; without one
-                    (direct mode, the Android APK) the button could never work. */}
-                {!tv.data.directMode && !shellPhoneSetup() ? (
-                    <PhoneSetup
-                        tv={tv}
-                        purpose="settings"
-                        compact
-                        onSettingsApplied={() =>
-                            setPhoneRevision((value) => value + 1)
-                        }
-                    />
-                ) : null}
             </div>
             <div class="settings-workspace">
                 <div
@@ -88,62 +69,32 @@ export function Settings({
                             memory.scroll[id] = event.currentTarget.scrollTop;
                         }}
                     >
-                        {id === 'connection' && shellPhoneSetup() ? (
-                            <>
-                                <RefreshSources tv={tv} />
-                                <section class="source-form">
-                                    <h2>Connection</h2>
-                                    <p class="muted">
-                                        This app has its own built-in server:
-                                        Xtream, M3U and Stalker sources connect
-                                        without a home server.
-                                    </p>
-                                </section>
-                            </>
-                        ) : id === 'connection' ? (
-                            <>
-                                <RefreshSources tv={tv} />
-                                <SettingsPreferences
-                                    key={`connection:${phoneRevision}`}
-                                    tv={tv}
-                                    category="connection"
-                                />
-                                <BackendConnection
-                                    tv={tv}
-                                    label="Backend URL"
-                                />
-                                <DirectAccessProbe tv={tv} />
-                            </>
+                        {id === 'connection' ? (
+                            <RefreshSources tv={tv} />
                         ) : id === 'library' ? (
-                            <>
-                                <ClearHistory tv={tv} />
-                                <LibrarySettings tv={tv} />
-                            </>
+                            <ClearHistory tv={tv} />
                         ) : id === 'appearance' ? (
                             <SettingsPreferences
-                                key={`layout:${phoneRevision}`}
+                                key="layout"
                                 tv={tv}
                                 category="layout"
                             />
                         ) : id === 'epg' ? (
                             <SettingsPreferences
-                                key={`epg:${phoneRevision}`}
+                                key="epg"
                                 tv={tv}
                                 category="epg"
                             />
                         ) : id === 'playback' ? (
                             <SettingsPreferences
-                                key={`playback:${phoneRevision}`}
+                                key="playback"
                                 tv={tv}
                                 category="playback"
                             />
                         ) : id === 'subtitles' ? (
                             <SubtitleSettings tv={tv} />
                         ) : id === 'metadata' ? (
-                            <TmdbSettings
-                                key={`tmdb:${phoneRevision}`}
-                                tv={tv}
-                            />
+                            <TmdbSettings key="tmdb" tv={tv} />
                         ) : id === 'about' ? (
                             <>
                                 <About build={buildInfo} />

@@ -67,30 +67,6 @@ test('matching versions across localized/original queries and series catalogs ar
             item: versions[1],
         }
     );
-    const series = versions.map((m) => ({
-        ...m,
-        kind: 'series' as const,
-        year: '2020',
-    }));
-    const mixed = provider(async (kind, _category, page) => ({
-        items: [series[kind === 'series' ? 0 : 1]],
-        total: 1,
-        page,
-        categories: [],
-    }));
-    mixed.capabilities.vodSeries = true;
-    assert.deepEqual(
-        await findFilmographyTitle(
-            mixed,
-            'source',
-            { ...credit, mediaType: 'tv' },
-            signal()
-        ),
-        {
-            status: 'choices',
-            items: series,
-        }
-    );
 });
 test('filmography searches every result page in the current portal and opens the year-corroborated provider item', async () => {
     const wanted = item('correct');

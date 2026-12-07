@@ -1,8 +1,6 @@
 import { createSourceSwitcher } from './source-selection';
 import { useNotice, connectionNotice } from './use-notice';
 import { useReconnect } from './use-reconnect';
-import { useLibrary } from './use-library';
-import { useBackend } from './use-backend';
 import { firstRoute, isSavedView, type View } from './navigation';
 import { useRouteHistory, type NavigationOrigin } from './use-route-history';
 import { usePlaybackOrigin, type FailedPlayback } from './use-playback-origin';
@@ -63,14 +61,11 @@ export function useTv(video: { current: HTMLVideoElement | null }) {
         pendingFocus.current = '';
         pendingScroll.current = undefined;
     });
-    const library = useLibrary(data, storageReady, !!playing, update);
-    const backend = useBackend(data, storageReady, update);
     const { provider, ready, busy, connectionKey, enabled } = useProvider(
         data,
         storageReady,
         retry,
         {
-            update,
             report: reportConnection,
             reset: () => {
                 stop();
@@ -332,13 +327,10 @@ export function useTv(video: { current: HTMLVideoElement | null }) {
         clearError,
         setError,
     });
-    async function saveSource(source: Source, address: string) {
+    async function saveSource(source: Source) {
         try {
-            // No address: direct mode, the TV talks to the provider itself.
-            if (address && !(await backend.connect(address))) return;
             await update((d) => ({
                 ...d,
-                directMode: !address,
                 sources: [
                     ...d.sources.filter((s) => s.id !== source.id),
                     source,
@@ -351,14 +343,13 @@ export function useTv(video: { current: HTMLVideoElement | null }) {
         } catch {
             setError(
                 'Source was not saved. Free TV storage and retry.',
-                () => void saveSource(source, address),
+                () => void saveSource(source),
                 'Retry saving source'
             );
         }
     }
     return {
         ...user,
-        library,
         guideClient: ready ? provider.current : undefined,
         retryPlayback,
         retryConnection,
@@ -366,7 +357,6 @@ export function useTv(video: { current: HTMLVideoElement | null }) {
         restorePlaybackFocus: playerOrigin.restore,
         restoreKey: pendingFocus.current,
         restoreScroll: pendingScroll.current,
-        backend,
         route,
         setRoute,
         error,

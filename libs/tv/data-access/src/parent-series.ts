@@ -17,25 +17,7 @@ export async function findParentSeries(
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
     const saved = seriesForEpisode(episode);
     if (saved) return saved;
-    let identity: unknown;
-    try {
-        identity = JSON.parse(episode.parentId ?? '');
-    } catch {
-        /* Legacy identity. */
-    }
-    const vod =
-        Array.isArray(identity) &&
-        identity[0] === source.id &&
-        identity[1] === 'stalker' &&
-        identity[2] === 'series' &&
-        typeof identity[3] === 'string' &&
-        identity[3].startsWith('movie:');
-    const catalogs: Kind[] =
-        vod && provider.capabilities.vodSeries
-            ? ['movie']
-            : provider.capabilities.vodSeries
-              ? ['series', 'movie']
-              : ['series'];
+    const catalogs: Kind[] = ['series'];
     let incomplete = false;
     for (const kind of catalogs) {
         const seen = new Set<string>();

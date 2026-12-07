@@ -1,9 +1,5 @@
-import { BackendConnection } from './backend-connection';
-import { PhoneSetup } from './phone-setup';
-import { normalizeStalkerMacAddress } from '@iptvnator/shared/interfaces';
 import { newSourceId, xtreamFromLink } from './source-input';
 import { PhoneDirect } from './phone-direct';
-import { shellPhoneSetup } from '@iptvnator/tv/data-access';
 import { useState } from 'preact/hooks';
 import {
     httpUrl,
@@ -25,9 +21,7 @@ export function Sources({ tv }: { tv: TvModel }) {
         event.preventDefault();
         setFailure('');
         const values = new FormData(event.currentTarget as HTMLFormElement);
-        const rawField = (key: string) => String(values.get(key) ?? '');
-        const field = (key: string) => rawField(key).trim();
-        const enteredMac = String(values.get('macAddress') ?? '');
+        const field = (key: string) => String(values.get(key) ?? '').trim();
         const xtream =
             type === 'm3u' ? xtreamFromLink(field('url')) : undefined;
         try {
@@ -42,35 +36,15 @@ export function Sources({ tv }: { tv: TvModel }) {
                           password: xtream.password,
                       }
                     : {}),
-                ...(type !== 'm3u'
+                ...(type === 'xtream'
                     ? {
                           username: field('username'),
-                          password:
-                              type === 'stalker'
-                                  ? String(values.get('password') ?? '')
-                                  : field('password'),
-                      }
-                    : {}),
-                ...(type === 'stalker'
-                    ? {
-                          macAddress:
-                              editing && enteredMac === editing.macAddress
-                                  ? editing.macAddress
-                                  : (normalizeStalkerMacAddress(enteredMac) ??
-                                    field('macAddress')),
-                          serialNumber: rawField('serialNumber'),
-                          deviceId1: rawField('deviceId1'),
-                          deviceId2: rawField('deviceId2'),
-                          signature1: rawField('signature1'),
-                          signature2: rawField('signature2'),
+                          password: field('password'),
                       }
                     : {}),
             };
             setSaving(true);
-            await tv.saveSource(
-                source,
-                field('backend') && httpUrl(field('backend'))
-            );
+            await tv.saveSource(source);
         } catch {
             setFailure(
                 'Check the URL fields. Use HTTP or HTTPS addresses without embedded login credentials.'
@@ -81,9 +55,7 @@ export function Sources({ tv }: { tv: TvModel }) {
     }
     return (
         <>
-            <p class="muted">
-                Your subscriptions. Server sources are managed in the PWA.
-            </p>
+            <p class="muted">Your subscriptions.</p>
             <div class="source-list">
                 {tv.data.sources.map((source) => (
                     <div class="source-row" key={source.id}>
@@ -96,17 +68,12 @@ export function Sources({ tv }: { tv: TvModel }) {
                             {source.name}
                         </button>
                         <button
-                            disabled={!!source.libraryId || !!source.m3uItems}
+                            disabled={!!source.m3uItems}
                             onClick={() => edit(source)}
                         >
-                            {source.libraryId
-                                ? 'Server source'
-                                : source.m3uItems
-                                  ? 'Stored playlist'
-                                  : 'Edit'}
+                            {source.m3uItems ? 'Stored playlist' : 'Edit'}
                         </button>
                         <button
-                            disabled={!!source.libraryId}
                             onClick={() => {
                                 if (
                                     confirm(
@@ -125,13 +92,9 @@ export function Sources({ tv }: { tv: TvModel }) {
                     </div>
                 ))}
             </div>
-            {tv.data.directMode ? (
-                <PhoneDirect tv={tv} />
-            ) : (
-                <PhoneSetup tv={tv} />
-            )}
+            <PhoneDirect tv={tv} />
             <div class="filters">
-                {(['xtream', 'stalker', 'm3u'] as Provider[]).map((p) => (
+                {(['xtream', 'm3u'] as Provider[]).map((p) => (
                     <button
                         aria-pressed={type === p}
                         onClick={() => {
@@ -149,12 +112,6 @@ export function Sources({ tv }: { tv: TvModel }) {
                 key={`${type}:${editing?.id ?? 'new'}`}
             >
                 <h2>{editing ? 'Edit source' : 'Add a source'}</h2>
-                {/* Direct mode needs no server: only Stalker portals do. The
-                    server otherwise lives in Settings > Connection. */}
-                {!shellPhoneSetup() &&
-                (!tv.data.directMode || type === 'stalker') ? (
-                    <BackendConnection tv={tv} />
-                ) : null}
                 <label>
                     Name
                     <input name="name" required defaultValue={editing?.name} />
@@ -169,13 +126,13 @@ export function Sources({ tv }: { tv: TvModel }) {
                         placeholder="https://provider.example"
                     />
                 </label>
-                {type !== 'm3u' ? (
+                {type === 'xtream' ? (
                     <>
                         <label>
-                            Username{type === 'stalker' ? ' (if required)' : ''}
+                            Username
                             <input
                                 name="username"
-                                required={type === 'xtream'}
+                                required
                                 defaultValue={editing?.username}
                                 autoComplete="off"
                             />
@@ -185,51 +142,11 @@ export function Sources({ tv }: { tv: TvModel }) {
                             <input
                                 name="password"
                                 type="password"
-                                required={type === 'xtream'}
+                                required
                                 defaultValue={editing?.password}
                                 autoComplete="off"
                             />
                         </label>
-                    </>
-                ) : null}
-                {type === 'stalker' ? (
-                    <>
-                        <label>
-                            MAC address
-                            <input
-                                name="macAddress"
-                                required
-                                defaultValue={editing?.macAddress}
-                                placeholder="00:1A:79:00:00:01"
-                            />
-                        </label>
-                        <details>
-                            <summary>Existing MAG device identity</summary>
-                            <p class="muted">
-                                Enter identity values supplied for your account.
-                                Values are sent exactly as entered; IDs are
-                                never generated automatically.
-                            </p>
-                            {[
-                                ['serialNumber', 'Serial number'],
-                                ['deviceId1', 'Device ID'],
-                                ['deviceId2', 'Device ID 2'],
-                                ['signature1', 'Signature'],
-                                ['signature2', 'Signature 2'],
-                            ].map(([key, label]) => (
-                                <label>
-                                    {label}
-                                    <input
-                                        name={key}
-                                        defaultValue={
-                                            editing?.[
-                                                key as keyof Source
-                                            ] as string
-                                        }
-                                    />
-                                </label>
-                            ))}
-                        </details>
                     </>
                 ) : null}
                 {failure ? <p role="alert">{failure}</p> : null}

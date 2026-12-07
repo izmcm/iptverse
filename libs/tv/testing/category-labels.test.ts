@@ -9,7 +9,7 @@ class Transport extends ProviderTransport {
     }
     async request(
         _source: Source,
-        route: 'xtream' | 'stalker' | 'parse',
+        route: 'xtream' | 'parse',
         params: Record<string, string | number>
     ) {
         if (route === 'xtream')
@@ -42,16 +42,13 @@ class Transport extends ProviderTransport {
     }
 }
 
-for (const provider of ['xtream', 'stalker', 'm3u'] as const) {
+for (const provider of ['xtream', 'm3u'] as const) {
     test(`${provider} catalog preserves a named category with the original media identity`, async () => {
         const source: Source = {
             id: 'fixture',
             provider,
             name: 'Fixture Source',
             url: 'https://provider.invalid',
-            full: true,
-            token: 'fixture-token',
-            endpoint: 'https://provider.invalid/server/load.php',
             m3uItems: [
                 {
                     name: 'Fixture Title',
@@ -60,11 +57,7 @@ for (const provider of ['xtream', 'stalker', 'm3u'] as const) {
                 },
             ],
         };
-        const client = createProvider(
-            source,
-            new Transport(),
-            async () => undefined
-        );
+        const client = createProvider(source, new Transport());
         const signal = new AbortController().signal;
         try {
             if (provider === 'm3u') await client.connect(signal);

@@ -53,7 +53,8 @@ export function About({ build }: { build: TvBuildInfo }) {
         <section class="about-page" aria-label="About IPTVnator TV">
             <h2>About {build.title}</h2>
             <p class="muted">
-                An open-source IPTV player for your playlists and portals.
+                An open-source IPTV player for your Xtream accounts and
+                playlists.
             </p>
             <div class="about-columns">
                 {groups.map(([heading, rows]) => (

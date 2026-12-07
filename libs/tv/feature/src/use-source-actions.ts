@@ -12,12 +12,6 @@ const connection = (s: Source) =>
         s.url,
         s.username,
         s.password,
-        s.macAddress,
-        s.serialNumber,
-        s.deviceId1,
-        s.deviceId2,
-        s.signature1,
-        s.signature2,
         s.userAgent,
         s.referrer,
         s.origin,
@@ -28,7 +22,6 @@ interface SourceRequest {
     intent: 'open' | 'play' | 'previous';
     origin: NavigationOrigin;
     source: string;
-    backend: string;
     activated: boolean;
     generation: number;
     context: string;
@@ -192,10 +185,6 @@ export function useSourceActions(
             intent,
             origin,
             source: connection(source),
-            backend: JSON.stringify([
-                current.data.backend,
-                current.data.backendToken,
-            ]),
             activated: false,
             generation: generation.current,
             context,
@@ -265,9 +254,7 @@ export function useSourceActions(
             launched?.job.intent === 'previous' &&
             (context !== launched.job.context ||
                 !launchedSource ||
-                connection(launchedSource) !== launched.job.source ||
-                JSON.stringify([tv.data.backend, tv.data.backendToken]) !==
-                    launched.job.backend)
+                connection(launchedSource) !== launched.job.source)
         )
             abortIntent();
         if (sourceSave.current?.done) sourceSave.current = undefined;
@@ -278,8 +265,6 @@ export function useSourceActions(
             context !== job.context ||
             !source ||
             connection(source) !== job.source ||
-            JSON.stringify([tv.data.backend, tv.data.backendToken]) !==
-                job.backend ||
             (job.activated && tv.data.activeId !== job.item.sourceId)
         ) {
             cancel();

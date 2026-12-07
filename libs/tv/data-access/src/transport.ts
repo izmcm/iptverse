@@ -6,7 +6,7 @@ export class ProviderRequestError extends Error {
         readonly upstream = false,
         readonly missingTarget = false
     ) {
-        super('Provider request failed. Check the source and backend.');
+        super('Provider request failed. Check the source.');
     }
 }
 export class ProviderTransport {
@@ -15,7 +15,8 @@ export class ProviderTransport {
         readonly backend: string,
         private readonly accessToken = ''
     ) {
-        // An empty backend means direct mode: the TV talks to the provider.
+        // Empty: the TV talks to the provider. The Fire TV APK passes its
+        // built-in server, which relays what its WebView cannot request.
         if (backend) httpUrl(backend);
     }
     private async json(
@@ -85,10 +86,10 @@ export class ProviderTransport {
     }
     async request(
         source: Source,
-        route: 'xtream' | 'stalker' | 'parse',
+        route: 'xtream' | 'parse',
         params: Record<string, string | number>,
         signal: AbortSignal,
-        endpoint = source.endpoint ?? source.url,
+        endpoint = source.url,
         repaired = false
     ): Promise<unknown> {
         if (!this.backend)
@@ -112,7 +113,7 @@ export class ProviderTransport {
                 error instanceof ProviderRequestError &&
                 error.missingTarget
             ) {
-                // Backend restart drops its in-memory target registry. Repair once;
+                // A server restart drops its in-memory target registry. Repair once;
                 // never retry an upstream/provider 404 or loop on an incompatible API.
                 this.targets.delete(endpoint);
                 return this.request(
