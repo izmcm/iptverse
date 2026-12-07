@@ -63,10 +63,8 @@ test.describe('TV design review capture', () => {
         });
         await enableMarketingTmdb(page);
         await shot(page, '02-settings-tmdb');
-        await page
-            .getByRole('tab', { name: 'Connection', exact: false })
-            .click();
-        await shot(page, '03-settings-connection');
+        await page.getByRole('tab', { name: 'Sources', exact: false }).click();
+        await shot(page, '03-settings-sources');
         await page
             .getByRole('tab', { name: 'Appearance', exact: false })
             .click();

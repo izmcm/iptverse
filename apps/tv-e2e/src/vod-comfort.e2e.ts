@@ -8,6 +8,7 @@ import {
     nav,
     start,
     clearCatalogCache,
+    routeXtream,
 } from './helpers';
 
 async function editSaved(
@@ -88,7 +89,7 @@ test('TV VOD comfort completed movie never says Resume after historical schema-1
 });
 
 async function syntheticSeries(page: Page, nextStill?: string) {
-    await page.route('**/xtream?**', async (route) => {
+    await routeXtream(page, async (route) => {
         const action = new URL(route.request().url()).searchParams.get(
             'action'
         );
@@ -346,7 +347,7 @@ for (const replay of [false, true])
         await expect(page.locator('.native-player.fullscreen')).toHaveCount(0);
         let release!: () => void;
         const gate = new Promise<void>((resolve) => (release = resolve));
-        await page.route('**/xtream?**', async (route) => {
+        await routeXtream(page, async (route) => {
             if (
                 new URL(route.request().url()).searchParams.get('action') ===
                 'get_series_info'
@@ -548,7 +549,7 @@ test('TV VOD comfort Home finds the successor of an old unnamed episode when its
     let held = false;
     let release!: () => void;
     const gate = new Promise<void>((resolve) => (release = resolve));
-    await page.route('**/xtream?**', async (route) => {
+    await routeXtream(page, async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') ===
             'get_series'
@@ -597,7 +598,7 @@ test('TV VOD comfort pending sequence lookup is canceled by Back and late result
     const gate = new Promise<void>((resolve) => {
         release = resolve;
     });
-    await page.route('**/xtream?**', async (route) => {
+    await routeXtream(page, async (route) => {
         const action = new URL(route.request().url()).searchParams.get(
             'action'
         );
@@ -618,143 +619,6 @@ test('TV VOD comfort pending sequence lookup is canceled by Back and late result
     await expect(page.locator('video[src],video source')).toHaveCount(0);
     await expect(page.locator('.detail-hero')).toHaveCount(0);
 });
-
-test('TV VOD comfort lazy Ministra Next crosses seasons, resolves on demand and Back cancels held create_link', async ({
-    page,
-}) => {
-    await start(page);
-    await disableUpNextAndAutoplay(page);
-    await addSource(page, 'stalker', { mac: '00:1a:79:00:00:0b' });
-    await nav(page, 'Movies');
-    await page.locator('.poster-card').first().click();
-    await chooseTv(page, 'Season', '2');
-    await page.locator('.episode').last().click();
-    await expect
-        .poll(() =>
-            page
-                .locator('video')
-                .evaluate((v: HTMLVideoElement) => v.currentTime)
-        )
-        .toBeGreaterThan(0.1);
-    const next = page.locator('[data-focus="player-next"]');
-    await expect(next).toContainText('S3 · E1');
-    let links = 0;
-    let release!: () => void;
-    const gate = new Promise<void>((resolve) => {
-        release = resolve;
-    });
-    await page.route('**/stalker?**', async (route) => {
-        const q = new URL(route.request().url()).searchParams;
-        if (q.get('action') !== 'create_link') return route.fallback();
-        links++;
-        const response = await route.fetch();
-        await gate;
-        await route.fulfill({ response });
-    });
-    try {
-        await endedUnknown(page);
-        await expect(next).toBeFocused();
-        expect(links).toBe(0);
-        await next.click();
-        await expect.poll(() => links).toBe(1);
-        await page.keyboard.press('Escape');
-        release();
-        await expect(page.locator('video[src],video source')).toHaveCount(0);
-        await expect(page.locator('.episode').last()).toBeFocused();
-        await page.screenshot({
-            path: test
-                .info()
-                .outputPath('synthetic-ministra-watch-actions.png'),
-        });
-    } finally {
-        release();
-    }
-});
-
-for (const action of ['app hide', 'seek back'] as const)
-    test(`TV autoplay cancels a held resolution on ${action}`, async ({
-        page,
-    }) => {
-        await start(page);
-        await addSource(page, 'stalker', { mac: '00:1a:79:00:00:0b' });
-        await nav(page, 'Movies');
-        await page.locator('.poster-card').first().click();
-        await page.locator('[data-focus="detail-play"]').click();
-        await expect(page.locator('[data-focus="player-next"]')).toContainText(
-            'S1 · E2'
-        );
-        await expect
-            .poll(() =>
-                page
-                    .locator('video')
-                    .evaluate((v: HTMLVideoElement) => v.currentTime)
-            )
-            .toBeGreaterThan(0.1);
-        let requests = 0;
-        let release!: () => void;
-        const gate = new Promise<void>((resolve) => (release = resolve));
-        await page.route('**/stalker?**', async (route) => {
-            if (
-                new URL(route.request().url()).searchParams.get('action') !==
-                'create_link'
-            )
-                return route.fallback();
-            requests++;
-            if (requests === 1) await gate;
-            await route.fallback();
-        });
-        try {
-            await page
-                .locator('video')
-                .evaluate(async (v: HTMLVideoElement) => {
-                    v.currentTime = v.duration - 0.1;
-                    await v.play();
-                });
-            await expect.poll(() => requests).toBe(1);
-            if (action === 'app hide') {
-                await page.evaluate(() => {
-                    Object.defineProperty(document, 'hidden', {
-                        configurable: true,
-                        value: true,
-                    });
-                    document.dispatchEvent(new Event('visibilitychange'));
-                });
-            } else {
-                await page.locator('video').evaluate((v: HTMLVideoElement) => {
-                    v.currentTime = 1;
-                });
-                await expect(page.locator('video')).toHaveJSProperty(
-                    'ended',
-                    false
-                );
-            }
-            release();
-            await expect(
-                page.locator('[data-focus="player-next"]')
-            ).toBeEnabled();
-            await expect(page.locator('.player-controls')).toContainText(
-                'Episode 1'
-            );
-            if (action === 'app hide') {
-                await page.evaluate(() => {
-                    Reflect.deleteProperty(document, 'hidden');
-                    document.dispatchEvent(new Event('visibilitychange'));
-                });
-                await expect(page.locator('.player-controls')).toContainText(
-                    'Episode 2'
-                );
-                expect(requests).toBe(2);
-            } else {
-                expect(requests).toBe(1);
-                await expect(page.locator('video')).toHaveJSProperty(
-                    'ended',
-                    false
-                );
-            }
-        } finally {
-            release();
-        }
-    });
 
 test('TV VOD comfort failed sequence lookup keeps playback and Retry finds the actual successor', async ({
     page,
@@ -777,7 +641,7 @@ test('TV VOD comfort failed sequence lookup keeps playback and Retry finds the a
         .toBeGreaterThan(0.1);
     await page.keyboard.press('Escape');
     let fail = true;
-    await page.route('**/xtream?**', (route) => {
+    await routeXtream(page, (route) => {
         if (
             fail &&
             new URL(route.request().url()).searchParams.get('action') ===
@@ -791,7 +655,10 @@ test('TV VOD comfort failed sequence lookup keeps playback and Retry finds the a
     await expect(page.locator('.resume-card')).toBeVisible();
     await cardAction(page, page.locator('.resume-card'));
     await expect(
-        page.getByRole('button', { name: 'Retry next episode', exact: true })
+        page.getByRole('button', {
+            name: 'Retry next episode',
+            exact: true,
+        })
     ).toBeVisible();
     await expect(page.locator('[data-focus="player-next"]')).toHaveCount(0);
     const url = await page.locator('video').getAttribute('src');
@@ -805,51 +672,6 @@ test('TV VOD comfort failed sequence lookup keeps playback and Retry finds the a
     await expect(page.locator('video')).toHaveAttribute('src', url!);
 });
 
-test('TV VOD comfort Next resolution failure preserves the current episode and repeated activation resolves once', async ({
-    page,
-}) => {
-    await start(page);
-    await addSource(page, 'stalker', { mac: '00:1a:79:00:00:0b' });
-    await nav(page, 'Movies');
-    await page.locator('.poster-card').first().click();
-    await page.locator('[data-focus="detail-play"]').click();
-    await expect
-        .poll(() =>
-            page
-                .locator('video')
-                .evaluate((v: HTMLVideoElement) => v.currentTime)
-        )
-        .toBeGreaterThan(0.1);
-    const next = page.locator('[data-focus="player-next"]');
-    await expect(next).toContainText('S1 · E2');
-    let attempts = 0;
-    let fail = true;
-    await page.route('**/stalker?**', (route) => {
-        const q = new URL(route.request().url()).searchParams;
-        if (q.get('action') !== 'create_link') return route.fallback();
-        attempts++;
-        if (fail) return route.abort();
-        return route.fallback();
-    });
-    await next.evaluate((button: HTMLButtonElement) => {
-        button.click();
-        button.click();
-    });
-    await expect(
-        page.getByRole('button', { name: 'Retry playback', exact: true })
-    ).toBeVisible();
-    await expect(page.locator('.player-controls')).toContainText('Episode 1');
-    expect(attempts).toBe(1);
-    fail = false;
-    await page
-        .getByRole('button', { name: 'Retry playback', exact: true })
-        .click();
-    await expect(page.locator('.player-controls')).toContainText('Episode 2');
-    await expect(next).toContainText('S1 · E3');
-    expect(attempts).toBe(2);
-    await expect(page.locator('video')).toHaveCount(1);
-});
-
 test('TV VOD comfort remote arrows move along the episode rail, reach its options and return focus after marking', async ({
     page,
 }) => {
@@ -857,7 +679,7 @@ test('TV VOD comfort remote arrows move along the episode rail, reach its option
     await disableUpNextAndAutoplay(page);
     await syntheticSeries(page);
     await addSource(page, 'xtream');
-    await page.route('**/xtream?**', (route) => {
+    await routeXtream(page, (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_series_info'

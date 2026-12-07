@@ -1,6 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import { tvBackCodes } from '@iptvnator/tv/util';
-import { addSource, chooseTv, nav, start } from './helpers';
+import { addSource, chooseTv, nav, start, routeXtream } from './helpers';
 import { prepareLiveMedia } from './live-media';
 
 const sourceA = 'Synthetic playlist A';
@@ -265,7 +265,7 @@ for (const action of ['Back', 'Settings', 'newer channel'] as const)
         let held = false;
         let release!: () => void;
         const gate = new Promise<void>((resolve) => (release = resolve));
-        await page.route('**/xtream?**', async (route) => {
+        await routeXtream(page, async (route) => {
             const operation =
                 new URL(route.request().url()).searchParams.get('action') ?? '';
             if (
@@ -350,7 +350,7 @@ for (const width of [1280, 1920])
         await page.screenshot({ path: info.outputPath(`player-${width}.png`) });
     });
 
-for (const provider of ['stalker', 'm3u'] as const)
+for (const provider of ['m3u'] as const)
     test(`${provider} favorite uses its own source and cancels obsolete resolution`, async ({
         page,
     }) => {
@@ -367,38 +367,6 @@ for (const provider of ['stalker', 'm3u'] as const)
         await nav(page, 'Favorites');
         await page.locator('[data-focus="favorites:live"]').click();
         const card = savedChannel(page, sourceA);
-        if (provider === 'stalker') {
-            let held = false;
-            let release!: () => void;
-            const gate = new Promise<void>((resolve) => (release = resolve));
-            await page.route('**/stalker?**', async (route) => {
-                if (
-                    held ||
-                    new URL(route.request().url()).searchParams.get(
-                        'action'
-                    ) !== 'create_link'
-                )
-                    return route.fallback();
-                held = true;
-                await gate;
-                await route.fallback().catch(() => undefined);
-            });
-            try {
-                await card.click();
-                await expect.poll(() => held).toBe(true);
-                await page.keyboard.press('Escape');
-                await expect(card).toBeFocused();
-                release();
-                await expect(
-                    page.getByRole('button', { name: 'Cancel opening title' })
-                ).toHaveCount(0);
-                await expect(
-                    page.locator('video[src],video source')
-                ).toHaveCount(0);
-            } finally {
-                release();
-            }
-        }
         await card.click();
         await expect(page.locator('.native-player.fullscreen')).toBeVisible();
         await expect(page.locator('.player-source-name')).toHaveText(sourceA);
@@ -493,7 +461,7 @@ test('the favorite scope picker owns Back before a pending activation', async ({
     let held = false;
     let release!: () => void;
     const gate = new Promise<void>((resolve) => (release = resolve));
-    await page.route('**/xtream?**', async (route) => {
+    await routeXtream(page, async (route) => {
         const action =
             new URL(route.request().url()).searchParams.get('action') ?? '';
         if (held || !['get_account_info', '', 'get_profile'].includes(action))

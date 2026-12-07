@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { addSource, backend, nav, start } from './helpers';
+import { addSource, nav, start, routeXtream, routePlaylist } from './helpers';
 import { playLive, prepareLiveMedia } from './live-media';
 
 const guide = (page: Page) =>
@@ -30,7 +30,7 @@ test('guide details never retain a selected programme outside the visible time w
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/xtream?**`, (route) => {
+    await routeXtream(page, (route) => {
         const params = new URL(route.request().url()).searchParams;
         const today = epg('Today only', params.get('stream_id') ?? '');
         today.payload.epg_listings = today.payload.epg_listings.slice(0, 48);
@@ -59,7 +59,7 @@ test('guide details never retain a selected programme outside the visible time w
     await expect(grid.locator('.grid-details h2')).toContainText('Today only');
 });
 
-for (const provider of ['xtream', 'stalker', 'm3u'] as const) {
+for (const provider of ['xtream', 'm3u'] as const) {
     test(`${provider} grid browses without replacing video and Watch live switches explicitly`, async ({
         page,
     }) => {
@@ -136,7 +136,7 @@ test('grid remote moves across supplied programmes, rows and time windows with d
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/xtream?**`, (route) => {
+    await routeXtream(page, (route) => {
         const params = new URL(route.request().url()).searchParams;
         return params.get('action') === 'get_short_epg'
             ? route.fulfill({
@@ -200,63 +200,11 @@ test('grid remote moves across supplied programmes, rows and time windows with d
     await expect(video).toHaveAttribute('data-loads', loads ?? '');
 });
 
-test('grid failed initial Watch live stays usable and retries the requested channel', async ({
-    page,
-}) => {
-    await start(page);
-    await addSource(page, 'stalker');
-    const video = await prepareLiveMedia(page);
-    let fail = true;
-    let attempts = 0;
-    await page.route(`${backend}/stalker?**`, (route) => {
-        if (
-            new URL(route.request().url()).searchParams.get('action') !==
-            'create_link'
-        )
-            return route.fallback();
-        attempts++;
-        return fail
-            ? route.fulfill({ status: 503, body: 'Unavailable' })
-            : route.fallback();
-    });
-    await page.locator('[data-focus="live-grid-guide"]').click();
-    const grid = guide(page);
-    await grid.locator('.grid-channel').nth(1).focus();
-    const title = await grid
-        .locator('.grid-channel')
-        .nth(1)
-        .getAttribute('aria-label');
-    await grid.locator('[data-focus="grid-watch"]').click();
-    await expect(grid.getByRole('alert')).toContainText(
-        'could not be resolved'
-    );
-    await expect(grid).toBeVisible();
-    await expect(grid.locator('[data-focus="grid-watch"]')).toBeEnabled();
-    expect(
-        await video.evaluate((element: HTMLVideoElement) => element.currentSrc)
-    ).toBe('');
-    fail = false;
-    await grid.locator('[data-focus="grid-watch"]').click();
-    await expect(grid).toBeHidden();
-    await expect(page.locator('.native-player.fullscreen')).toBeVisible();
-    await expect
-        .poll(() =>
-            video.evaluate((element: HTMLVideoElement) => element.currentTime)
-        )
-        .toBeGreaterThan(0.1);
-    expect(attempts).toBe(2);
-    await page.locator('[data-focus="player-grid"]').click();
-    await expect(grid.locator('.grid-channel.is-playing')).toHaveAttribute(
-        'aria-label',
-        title ?? ''
-    );
-});
-
 test('grid keeps a distant opening channel pinned when lazy pages later contain that channel', async ({
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/parse?**`, (route) =>
+    await routePlaylist(page, (route) =>
         route.fulfill({
             json: {
                 playlist: {
@@ -320,7 +268,7 @@ test('grid lazily reaches distant channels with bounded DOM and switches categor
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/parse?**`, (route) =>
+    await routePlaylist(page, (route) =>
         route.fulfill({
             json: {
                 playlist: {
@@ -386,7 +334,7 @@ test('grid EPG failure can refresh and a closed guide cannot publish a delayed o
     const hold = new Promise<void>((resolve) => {
         release = resolve;
     });
-    await page.route(`${backend}/xtream?**`, async (route) => {
+    await routeXtream(page, async (route) => {
         const params = new URL(route.request().url()).searchParams;
         if (params.get('action') !== 'get_short_epg') return route.fallback();
         requests++;

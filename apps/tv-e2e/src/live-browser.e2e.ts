@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { addSource, backend, nav, start } from './helpers';
+import { addSource, nav, start, routeXtream, routePlaylist } from './helpers';
 
 async function geometry(page: Page) {
     return page.evaluate(() => {
@@ -77,7 +77,7 @@ test('Live uses remaining screen height and EPG scroll never moves the preview o
 }) => {
     await start(page);
     let populated = true;
-    await page.route(`${backend}/xtream?**`, async (route) => {
+    await routeXtream(page, async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_short_epg'
@@ -142,7 +142,7 @@ test('many Live categories are windowed and restore a distant category; empty gr
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/xtream?**`, async (route) => {
+    await routeXtream(page, async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_live_categories'
@@ -190,7 +190,7 @@ test('Live category round trip restores a scrolled channel window without starti
     page,
 }) => {
     await start(page);
-    await page.route(`${backend}/parse?**`, (route) =>
+    await routePlaylist(page, (route) =>
         route.fulfill({
             json: {
                 playlist: {

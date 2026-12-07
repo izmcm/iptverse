@@ -5,6 +5,7 @@ import {
     nav,
     start,
     backFromPlayback,
+    routeXtream,
 } from './helpers';
 
 const svg =
@@ -48,7 +49,7 @@ test('@tmdb credits and season stills/descriptions preserve episode playback and
 }) => {
     await start(page);
     await addSource(page, 'xtream');
-    await page.route('**/xtream?**', async (route) => {
+    await routeXtream(page, async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_series_info'

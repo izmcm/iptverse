@@ -1,14 +1,17 @@
 import { checkHorizontalRail } from './horizontal-rail';
 import { expect, Page, test } from '@playwright/test';
-import { fillTvField, chooseTv, addSource, nav, start } from './helpers';
+import {
+    fillTvField,
+    chooseTv,
+    addSource,
+    nav,
+    start,
+    routeXtream,
+} from './helpers';
 
 const svg =
     '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#37544b"/><circle cx="100" cy="74" r="35" fill="#a5c7b5"/><path d="M35 200v-30a65 65 0 0 1 130 0v30" fill="#a5c7b5"/></svg>';
-async function setup(
-    page: Page,
-    provider: 'xtream' | 'stalker',
-    extended = false
-) {
+async function setup(page: Page, provider: 'xtream', extended = false) {
     await start(page);
     await addSource(
         page,
@@ -177,86 +180,7 @@ test('@tmdb-person a long biography scrolls with the remote and releases focus a
     await page.keyboard.press('ArrowDown');
     await expect(biography).not.toBeFocused();
 });
-test('@tmdb-person Stalker filmography finds VOD series after an unsupported series catalog and a localized-title miss', async ({
-    page,
-}) => {
-    await setup(page, 'stalker');
-    await page.route('https://api.themoviedb.org/3/person/10**', (route) =>
-        route.fulfill({
-            json: {
-                id: 10,
-                name: 'Fixture Actor',
-                combined_credits: {
-                    cast: [
-                        {
-                            id: 97546,
-                            name: 'Тед Лассо',
-                            original_name: 'Ted Lasso',
-                            media_type: 'tv',
-                            first_air_date: '2020-01-01',
-                        },
-                    ],
-                },
-            },
-        })
-    );
-    const queries: string[] = [];
-    await page.route('**/stalker?**', async (route) => {
-        const url = new URL(route.request().url());
-        if (
-            url.searchParams.get('action') !== 'get_ordered_list' ||
-            !url.searchParams.get('search')
-        )
-            return route.fallback();
-        const type = url.searchParams.get('type');
-        const query = url.searchParams.get('search');
-        queries.push(`${type}:${query}`);
-        const data =
-            query === 'Ted Lasso'
-                ? [
-                      {
-                          id: 'embedded-show',
-                          name: 'Ted Lasso s04',
-                          year: '2026',
-                          series: [1, 2],
-                          cmd: 'http://fixture.invalid/show',
-                      },
-                  ]
-                : [];
-        return route.fulfill({
-            json: {
-                action: 'get_ordered_list',
-                payload: {
-                    js:
-                        type === 'series'
-                            ? false
-                            : {
-                                  data,
-                                  total_items: data.length,
-                                  max_page_items: 14,
-                              },
-                },
-            },
-        });
-    });
-    await page
-        .getByRole('button', { name: 'View filmography: Fixture Actor' })
-        .click();
-    await page.locator('[data-focus="filmography:tv:97546"]').click();
-    await expect(page.locator('.detail-hero h1')).toHaveText('Ted Lasso s04');
-    await expect(page.locator('.episode')).toHaveCount(2);
-    expect(queries).toEqual([
-        'series:Тед Лассо',
-        'vod:Тед Лассо',
-        'series:Ted Lasso',
-        'vod:Ted Lasso',
-    ]);
-    await page.keyboard.press('Escape');
-    await expect(
-        page.locator('[data-focus="filmography:tv:97546"]')
-    ).toBeFocused();
-});
-for (const provider of ['xtream', 'stalker'] as const) {
+for (const provider of ['xtream'] as const) {
     test(`@tmdb-person ${provider}: round actor/director portraits open filmography and available provider details`, async ({
         page,
     }, testInfo) => {
@@ -286,7 +210,7 @@ for (const provider of ['xtream', 'stalker'] as const) {
         await expect(page.locator('.filmography-card')).toHaveCount(3);
         await page.locator('[data-focus="filmography:movie:502"]').click();
         await expect(page.locator('.filmography-status')).toContainText(
-            'not available in this portal'
+            'not available in this source'
         );
         for (const width of [1920, 1280]) {
             await page.setViewportSize({ width, height: 1080 });
@@ -356,7 +280,7 @@ for (const failedMetadata of [false, true]) {
         });
         let providerRequested = false;
         let creditsRequested = false;
-        await page.route('**/xtream?**', async (route) => {
+        await routeXtream(page, async (route) => {
             const url = new URL(route.request().url());
             if (url.searchParams.get('action') !== 'get_vod_info')
                 return route.fallback();
@@ -418,224 +342,6 @@ for (const failedMetadata of [false, true]) {
     });
 }
 
-test('@tmdb-person failed and cancelled portal searches cannot report absence or navigate from a stale response', async ({
-    page,
-}) => {
-    await setup(page, 'stalker');
-    await page
-        .getByRole('button', { name: 'View filmography: Fixture Actor' })
-        .click();
-    let fail = true;
-    let release: (() => void) | undefined;
-    await page.route('**/stalker?**', async (route) => {
-        const url = new URL(route.request().url());
-        if (url.searchParams.get('search') !== 'Unavailable Fixture')
-            return route.fallback();
-        if (fail) return route.fulfill({ status: 503, json: {} });
-        await new Promise<void>((resolve) => {
-            release = resolve;
-        });
-        await route
-            .fulfill({
-                json: {
-                    payload: {
-                        js: { data: [], total_items: 0, max_page_items: 25 },
-                    },
-                },
-            })
-            .catch(() => undefined);
-    });
-    await page.locator('[data-focus="filmography:movie:502"]').click();
-    await expect(page.locator('.filmography-status')).toContainText(
-        'Could not finish'
-    );
-    await expect(page.locator('.filmography-status')).not.toContainText(
-        'not available'
-    );
-    fail = false;
-    await page.getByRole('button', { name: 'Retry portal search' }).click();
-    await expect.poll(() => !!release).toBe(true);
-    await page.getByRole('button', { name: 'Cancel search' }).click();
-    await expect(
-        page.locator('[data-focus="filmography:movie:502"]')
-    ).toBeFocused();
-    release?.();
-    await nav(page, 'Home');
-    await expect(page.locator('.person-page')).toHaveCount(0);
-    await expect(page.locator('.detail-hero')).toHaveCount(0);
-});
-
-test('@tmdb-person reconnecting settles a pending lookup and retry preserves the originating card', async ({
-    page,
-}) => {
-    await setup(page, 'stalker', true);
-    let release: (() => void) | undefined;
-    let blocked = true;
-    await page.route('**/stalker?**', async (route) => {
-        const url = new URL(route.request().url());
-        if (
-            url.searchParams.get('action') !== 'get_ordered_list' ||
-            url.searchParams.get('search') !== 'Unavailable Fixture'
-        )
-            return route.fallback();
-        if (blocked)
-            await new Promise<void>((resolve) => {
-                release = resolve;
-            });
-        await route.fulfill({
-            json: {
-                payload: {
-                    js: {
-                        data: [
-                            {
-                                id: 'reconnected-film',
-                                name: 'Unavailable Fixture',
-                                cmd: 'https://fixture.invalid/movie',
-                            },
-                        ],
-                        total_items: 1,
-                        max_page_items: 14,
-                    },
-                },
-            },
-        });
-    });
-    await page
-        .getByRole('button', { name: 'View filmography: Fixture Actor' })
-        .click();
-    await expect(page.locator('.person-page h2')).toContainText('103');
-    await expect(page.locator('[data-focus="person-back"]')).toBeFocused();
-    await page.locator('main').evaluate((el) => {
-        el.scrollTop = el.scrollHeight;
-    });
-    const card = page.locator('[data-focus="filmography:movie:502"]');
-    await expect(card).toBeVisible();
-    await card.scrollIntoViewIfNeeded();
-    const scroll = await page.locator('main').evaluate((el) => el.scrollTop);
-    await card.click();
-    await expect(page.locator('.filmography-status')).toContainText(
-        'Searching'
-    );
-    await expect.poll(() => !!release).toBe(true);
-    await page.evaluate(() => window.dispatchEvent(new Event('online')));
-    await expect(
-        page.getByRole('button', { name: 'Retry portal search' })
-    ).toBeVisible();
-    await expect(page.locator('.filmography-status')).not.toContainText(
-        'not available'
-    );
-    await expect(page.locator('.loading')).toHaveCount(0);
-    blocked = false;
-    release?.();
-    await page.getByRole('button', { name: 'Retry portal search' }).click();
-    await expect(page.locator('.detail-hero h1')).toHaveText(
-        'Unavailable Fixture'
-    );
-    await page.keyboard.press('Escape');
-    await expect(card).toBeFocused();
-    await expect
-        .poll(async () =>
-            Math.abs(
-                (await page.locator('main').evaluate((el) => el.scrollTop)) -
-                    scroll
-            )
-        )
-        .toBeLessThan(8);
-});
-test('@tmdb-person paged provider choices survive a detail round trip and expire for a fresh person visit', async ({
-    page,
-}) => {
-    const { title, year } = await setup(page, 'stalker', true);
-    await page.route('**/stalker?**', async (route) => {
-        const url = new URL(route.request().url());
-        if (
-            url.searchParams.get('action') !== 'get_ordered_list' ||
-            url.searchParams.get('search') !== title
-        )
-            return route.fallback();
-        await route.fulfill({
-            json: {
-                action: 'get_ordered_list',
-                payload: {
-                    js: {
-                        data: ['1080', '4k']
-                            .slice(
-                                Number(url.searchParams.get('p')) - 1,
-                                Number(url.searchParams.get('p'))
-                            )
-                            .map((id) => ({
-                                id,
-                                name: title,
-                                year,
-                                cmd: 'https://fixture.invalid/movie',
-                            })),
-                        total_items: 2,
-                        max_page_items: 1,
-                    },
-                },
-            },
-        });
-    });
-    await page
-        .getByRole('button', { name: 'View filmography: Fixture Actor' })
-        .click();
-    await expect(page.locator('.person-page h2')).toContainText('103');
-    await expect(page.locator('[data-focus="person-back"]')).toBeFocused();
-    await page.locator('main').evaluate((el) => {
-        el.scrollTop = el.scrollHeight;
-    });
-    const target = page.locator('[data-focus="filmography:movie:501"]');
-    await expect(target).toBeVisible();
-    await target.click();
-    const choices = page.locator('[aria-label="Available versions"]');
-    await expect(choices.locator('button')).toHaveCount(2);
-    await checkHorizontalRail(page, choices);
-    await expect(choices.locator('button').first()).toBeFocused();
-    const chosen = choices.locator('button').nth(1);
-    await page.keyboard.press('ArrowRight');
-    await expect(chosen).toBeFocused();
-    const scroll = await page.locator('main').evaluate((el) => el.scrollTop);
-    await page.keyboard.press('Enter');
-    await expect(page.locator('.detail-hero h1')).toHaveText(title);
-    // A nested visit to the same person owns independent choices; Back must
-    // retain the outer visit's selected version as well.
-    await page
-        .getByRole('button', { name: 'View filmography: Fixture Actor' })
-        .click();
-    await expect(page.locator('.person-page h1')).toHaveText('Fixture Actor');
-    await expect(choices).toHaveCount(0);
-    await expect(page.locator('.person-page h2')).toContainText('103');
-    await expect(page.locator('[data-focus="person-back"]')).toBeFocused();
-    await page.locator('main').evaluate((el) => {
-        el.scrollTop = el.scrollHeight;
-    });
-    await expect(target).toBeVisible();
-    await target.click();
-    await expect(choices.locator('button').first()).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(page.locator('.detail-hero h1')).toHaveText(title);
-    await page.keyboard.press('Escape');
-    await expect(choices.locator('button').first()).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(page.locator('.detail-hero h1')).toHaveText(title);
-    await page.keyboard.press('Escape');
-    await expect(choices.locator('button')).toHaveCount(2);
-    await expect(chosen).toBeFocused();
-    await expect
-        .poll(async () =>
-            Math.abs(
-                (await page.locator('main').evaluate((el) => el.scrollTop)) -
-                    scroll
-            )
-        )
-        .toBeLessThan(8);
-    await page.keyboard.press('Escape');
-    await page
-        .getByRole('button', { name: 'View filmography: Fixture Actor' })
-        .click();
-    await expect(page.locator('.person-page h1')).toHaveText('Fixture Actor');
-    await expect(choices).toHaveCount(0);
-});
 test('@tmdb-person complete filmography keeps virtualized card focus and scroll after a provider detail round trip', async ({
     page,
 }) => {
@@ -690,7 +396,7 @@ test('@tmdb-person series keeps its selected season after visiting a person and 
     page,
 }) => {
     await setup(page, 'xtream');
-    await page.route('**/xtream?**', async (route) => {
+    await routeXtream(page, async (route) => {
         if (
             new URL(route.request().url()).searchParams.get('action') !==
             'get_series_info'

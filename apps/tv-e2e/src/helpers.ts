@@ -1,10 +1,8 @@
 import { tvOrigins, tvPorts } from '../ports';
-import { expect, Page, Locator } from '@playwright/test';
+import { expect, Page, Locator, Route } from '@playwright/test';
 import { resolve } from 'node:path';
 import { workspaceRoot } from '@nx/devkit';
-export const backend = tvOrigins.backend;
 export const xtream = tvOrigins.xtream;
-export const stalker = tvOrigins.stalker;
 
 export async function fillTvField(field: Locator, value: string) {
     await field.click();
@@ -57,7 +55,7 @@ export async function start(page: Page) {
             await route.fulfill({
                 path: resolve(
                     workspaceRoot,
-                    'apps/web-e2e/src/fixtures/playback/episode.webm'
+                    'apps/tv-e2e/src/fixtures/episode.webm'
                 ),
                 contentType: 'video/webm',
             });
@@ -66,7 +64,7 @@ export async function start(page: Page) {
         if (
             /\/(live|movie|series)\/[^/]+\/[^/]+\//.test(url) ||
             url.includes('example.channels') ||
-            (url.includes('/stream/') && !url.includes('/stalker?'))
+            url.includes('/stream/')
         ) {
             await route.fulfill({
                 status: 302,
@@ -91,36 +89,6 @@ export async function start(page: Page) {
         await route.continue();
     });
     await page.goto('/');
-    await expect(
-        page.getByRole('heading', { name: 'Sources', exact: true })
-    ).toBeVisible();
-    await useBackend(page);
-}
-/**
- * These flows run against the E2E backend. A fresh TV starts in direct mode,
- * where the source form has no server field, so switch it off first.
- */
-export async function useBackend(page: Page) {
-    await page
-        .getByRole('navigation')
-        .getByRole('button', { name: 'Settings', exact: true })
-        .click();
-    await page.getByRole('tab', { name: /^Connection/ }).click();
-    const direct = page.getByLabel('Direct mode (no server)');
-    if (await direct.isChecked()) {
-        await direct.uncheck();
-        await page
-            .locator('form', { has: direct })
-            .getByRole('button', { name: 'Save settings' })
-            .click();
-        await expect(
-            page.getByLabel('Direct mode (no server)')
-        ).not.toBeChecked();
-    }
-    await page
-        .getByRole('navigation')
-        .getByRole('button', { name: 'Sources', exact: true })
-        .click();
     await expect(
         page.getByRole('heading', { name: 'Sources', exact: true })
     ).toBeVisible();
@@ -150,13 +118,12 @@ export async function clearCatalogCache(page: Page) {
 }
 export async function addSource(
     page: Page,
-    type: 'xtream' | 'stalker' | 'm3u',
+    type: 'xtream' | 'm3u',
     options: {
         name?: string;
         url?: string;
         username?: string;
         password?: string;
-        mac?: string;
     } = {}
 ) {
     await page
@@ -166,35 +133,24 @@ export async function addSource(
     await page
         .getByRole('button', { name: type.toUpperCase(), exact: true })
         .click();
-    await fillTvField(page.getByLabel('IPTVnator backend URL'), backend);
     await fillTvField(
         page.getByLabel('Name', { exact: true }),
         options.name ?? `TV ${type}`
     );
     await fillTvField(
         page.getByLabel(type === 'm3u' ? 'Playlist URL' : 'Provider URL'),
-        options.url ??
-            (type === 'stalker'
-                ? `${stalker}/server/load.php`
-                : type === 'm3u'
-                  ? `${xtream}/playlist.m3u`
-                  : xtream)
+        options.url ?? (type === 'm3u' ? `${xtream}/playlist.m3u` : xtream)
     );
-    if (type !== 'm3u') {
+    if (type === 'xtream') {
         await fillTvField(
             page.getByLabel(/^Username/),
-            options.username ?? (type === 'xtream' ? 'user1' : '')
+            options.username ?? 'user1'
         );
         await fillTvField(
             page.getByLabel('Password', { exact: true }),
-            options.password ?? (type === 'xtream' ? 'pass1' : '')
+            options.password ?? 'pass1'
         );
     }
-    if (type === 'stalker')
-        await fillTvField(
-            page.getByLabel('MAC address'),
-            options.mac ?? '00:1a:79:00:00:03'
-        );
     await page.getByRole('button', { name: 'Save and connect' }).click();
     await expect(page.locator('.source-form')).toHaveCount(0);
     await expect(page.locator('.loading')).toBeHidden({ timeout: 25000 });
@@ -247,3 +203,93 @@ export async function chooseTv(
     }
     await expect(dialog).toBeHidden();
 }
+
+/**
+ * Intercepts the provider's Xtream API (`player_api.php`), which the TV calls
+ * directly. Handlers keep the `{ payload }` shape: `fulfill({ json: { payload
+ * } })` answers with the payload, and `fetch()` wraps the real answer in one.
+ */
+export function routeXtream(page: Page, handler: (route: Route) => unknown) {
+    return page.route(`${xtream}/player_api.php?**`, (route) =>
+        handler(
+            new Proxy(route, {
+                get(target, key) {
+                    if (key === 'fulfill')
+                        return (options: Parameters<Route['fulfill']>[0]) =>
+                            target.fulfill(
+                                options?.json &&
+                                    typeof options.json === 'object' &&
+                                    'payload' in options.json
+                                    ? { ...options, json: options.json.payload }
+                                    : options
+                            );
+                    if (key === 'fetch')
+                        return async (
+                            options?: Parameters<Route['fetch']>[0]
+                        ) => {
+                            const response = await target.fetch(options);
+                            const payload = await response.json();
+                            return Object.assign(response, {
+                                json: async () => ({ payload }),
+                            });
+                        };
+                    const value = Reflect.get(target, key);
+                    return typeof value === 'function'
+                        ? value.bind(target)
+                        : value;
+                },
+            })
+        )
+    );
+}
+interface PlaylistItem {
+    name: string;
+    url: string;
+    group?: { title?: string };
+    tvg?: { logo?: string; id?: string };
+}
+/**
+ * Intercepts the M3U playlist the TV downloads. Handlers answer
+ * `fulfill({ json: { playlist: { items } } })`, sent as M3U text.
+ */
+export function routePlaylist(page: Page, handler: (route: Route) => unknown) {
+    return page.route(/\/[^/?]*playlist[^/?]*\.m3u(\?|$)/, (route) =>
+        handler(
+            new Proxy(route, {
+                get(target, key) {
+                    if (key === 'fulfill')
+                        return (options: Parameters<Route['fulfill']>[0]) => {
+                            const items = (
+                                options?.json as {
+                                    playlist?: { items?: PlaylistItem[] };
+                                }
+                            )?.playlist?.items;
+                            if (!items) return target.fulfill(options);
+                            const lines = ['#EXTM3U'];
+                            for (const item of items)
+                                lines.push(
+                                    `#EXTINF:-1 tvg-id="${item.tvg?.id ?? ''}" tvg-logo="${item.tvg?.logo ?? ''}" group-title="${item.group?.title ?? ''}",${item.name}`,
+                                    item.url
+                                );
+                            return target.fulfill({
+                                contentType: 'audio/x-mpegurl',
+                                headers: { 'Access-Control-Allow-Origin': '*' },
+                                body: lines.join('\n'),
+                            });
+                        };
+                    const value = Reflect.get(target, key);
+                    return typeof value === 'function'
+                        ? value.bind(target)
+                        : value;
+                },
+            })
+        )
+    );
+}
+
+/** The account requests that connect an Xtream source (XtreamClient.account). */
+export const isConnect = (url: URL) =>
+    url.pathname.endsWith('/player_api.php') &&
+    ['', 'get_account_info', 'get_profile'].includes(
+        url.searchParams.get('action') ?? ''
+    );

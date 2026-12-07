@@ -2,7 +2,14 @@ import { expect, Page, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { workspaceRoot } from '@nx/devkit';
-import { addSource, nav, start, cardAction, backFromPlayback } from './helpers';
+import {
+    addSource,
+    nav,
+    start,
+    cardAction,
+    backFromPlayback,
+    routeXtream,
+} from './helpers';
 
 const sourceA = 'Synthetic source A';
 const sourceB = 'Synthetic source B';
@@ -59,7 +66,7 @@ for (const intent of ['details', 'resume'] as const)
             let held = 0;
             let release!: () => void;
             const gate = new Promise<void>((resolve) => (release = resolve));
-            await page.route('**/xtream?**', async (route) => {
+            await routeXtream(page, async (route) => {
                 const action =
                     new URL(route.request().url()).searchParams.get('action') ??
                     '';
@@ -214,7 +221,7 @@ for (const exit of ['Back', 'Settings'] as const)
         let held = 0;
         let release!: () => void;
         const gate = new Promise<void>((resolve) => (release = resolve));
-        await page.route('**/xtream?**', async (route) => {
+        await routeXtream(page, async (route) => {
             if (
                 !['get_account_info', '', 'get_profile'].includes(
                     new URL(route.request().url()).searchParams.get('action') ??
@@ -309,7 +316,7 @@ test('a newer Home resume supersedes a delayed source activation', async ({
     let held = false;
     let release!: () => void;
     const gate = new Promise<void>((resolve) => (release = resolve));
-    await page.route('**/xtream?**', async (route) => {
+    await routeXtream(page, async (route) => {
         if (
             !held &&
             new URL(route.request().url()).searchParams.get('action') ===
@@ -358,7 +365,7 @@ test('a failed foreign source retries only the requested Home title', async ({
     });
     let offline = true;
     let attempts = 0;
-    await page.route('**/xtream?**', async (route) => {
+    await routeXtream(page, async (route) => {
         if (
             offline &&
             ['get_account_info', '', 'get_profile'].includes(
@@ -572,7 +579,7 @@ test('cross-source playback retry restores the complete Home origin', async ({
     await page.reload();
     await expect(resume(page, sourceA)).toBeVisible();
     let fail = true;
-    await page.route('**/xtream?**', async (route) => {
+    await routeXtream(page, async (route) => {
         const params = new URL(route.request().url()).searchParams;
         if (
             fail &&

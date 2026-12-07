@@ -3,9 +3,9 @@ import {
     fillTvField,
     chooseTv,
     addSource,
-    backend,
     nav,
     start,
+    isConnect,
 } from './helpers';
 
 test('automatic retries are bounded and a network return can restart recovery', async ({
@@ -15,7 +15,7 @@ test('automatic retries are bounded and a network return can restart recovery', 
     await addSource(page, 'xtream');
     await page.clock.install();
     let registrations = 0;
-    await page.route(`${backend}/provider-targets`, (route) => {
+    await page.route(isConnect, (route) => {
         registrations++;
         return route.abort();
     });
@@ -37,7 +37,7 @@ test('automatic retries are bounded and a network return can restart recovery', 
     const exhausted = registrations;
     await page.clock.runFor(120000);
     expect(registrations).toBe(exhausted);
-    await page.unroute(`${backend}/provider-targets`);
+    await page.unroute(isConnect);
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     await page.clock.runFor(500);
     await expect(page.locator('.hero')).toBeVisible();
@@ -56,7 +56,7 @@ test('returning to the app preserves an existing playback session without resolv
     );
     let registrations = 0;
     page.on('request', (request) => {
-        if (request.url().endsWith('/provider-targets')) registrations++;
+        if (isConnect(new URL(request.url()))) registrations++;
     });
     const before = await page
         .locator('video[src], video source')
@@ -122,13 +122,13 @@ test('temporary startup outage reconnects automatically without losing the saved
 }) => {
     await start(page);
     await addSource(page, 'xtream');
-    await page.route(`${backend}/provider-targets`, (route) => route.abort());
+    await page.route(isConnect, (route) => route.abort());
     await page.reload();
     await expect(page.getByRole('alert')).toContainText('request failed');
     await expect(
         page.getByRole('status').filter({ hasText: 'Reconnecting in' })
     ).toBeVisible();
-    await page.unroute(`${backend}/provider-targets`);
+    await page.unroute(isConnect);
     await expect(page.locator('.hero')).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole('alert')).toHaveCount(0);
 });
@@ -141,7 +141,7 @@ test('settings write failure retries the save and never reconnects the provider'
     await nav(page, 'Settings');
     let registrations = 0;
     page.on('request', (request) => {
-        if (request.url().endsWith('/provider-targets')) registrations++;
+        if (isConnect(new URL(request.url()))) registrations++;
     });
     await page.evaluate(() => {
         const put = IDBObjectStore.prototype.put;
@@ -170,39 +170,4 @@ test('settings write failure retries the save and never reconnects the provider'
     expect(registrations).toBe(0);
     await page.reload();
     await expect(page.locator('.tv-app')).toHaveClass(/shelf/);
-});
-
-test('one home server address can explicitly connect its shared sources', async ({
-    page,
-}) => {
-    await start(page);
-    let libraryReads = 0;
-    await page.route(`${backend}/v1/instance`, (route) =>
-        route.fulfill({
-            json: {
-                service: 'iptvnator',
-                apiVersion: 1,
-                storage: 'server',
-                instanceId: 'home-server-fixture',
-                auth: 'none',
-            },
-        })
-    );
-    await page.route(`${backend}/v1/playlists?**`, (route) => {
-        libraryReads++;
-        return route.fulfill({ json: [] });
-    });
-    await fillTvField(page.getByLabel('IPTVnator backend URL'), backend);
-    await page.getByRole('button', { name: 'Check and connect' }).click();
-    await expect(
-        page.getByRole('button', { name: 'Use this server’s sources' })
-    ).toBeVisible();
-    expect(libraryReads).toBe(0);
-    await page
-        .getByRole('button', { name: 'Use this server’s sources' })
-        .click();
-    await expect(
-        page.getByRole('button', { name: 'Server sources connected' })
-    ).toBeDisabled();
-    expect(libraryReads).toBe(1);
 });
