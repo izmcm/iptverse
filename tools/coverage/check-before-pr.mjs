@@ -111,7 +111,7 @@ function reportPatchCoverage(base, head) {
         );
     }
     console.log(
-        `Patch coverage gaps in ${filesWithGaps} changed file(s). Codecov computes PR statuses after the CI upload.`
+        `Patch coverage gaps in ${filesWithGaps} changed file(s).`
     );
 }
 

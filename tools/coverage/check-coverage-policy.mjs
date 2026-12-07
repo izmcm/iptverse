@@ -103,7 +103,7 @@ if (unclassified.length > 0) {
         'Coverage policy is missing projects that have a test target:\n' +
             unclassified.map((name) => `  - ${name}`).join('\n') +
             '\n\nAdd each project to a tier in tools/coverage/coverage-policy.json:' +
-            '\n  tierA: runs in CI with coverage (Codecov)' +
+            '\n  tierA: runs in CI with coverage' +
             '\n  tierB/tierC: runs in CI without coverage'
     );
     process.exit(1);

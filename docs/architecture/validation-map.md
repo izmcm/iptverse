@@ -116,8 +116,8 @@ Use `tools/coverage/coverage-policy.json` as the source of truth for coverage
 ownership. Every project with a `test` target must be classified in a tier;
 `pnpm run coverage:policy:check` (part of `coverage:ci`) fails CI when a new
 project is missing from the policy, a listed project no longer exists, or a
-Tier A entry has no test target. CI runs Tier A with coverage (uploaded to
-Codecov) and each Tier B/C project's `validationCommand` (falling back to
+Tier A entry has no test target. CI runs Tier A with coverage (summarised on
+the run page) and each Tier B/C project's `validationCommand` (falling back to
 `nx test`) without coverage; projects with an `e2e` target are skipped there
 because the E2E workflow already runs them on every PR that touches app code.
 Coverage commands resolve the Nx project graph once per invocation so inferred
@@ -247,42 +247,16 @@ pnpm run coverage:health -- --require-report
 ```
 
 The merged report is written to `coverage/merged/` as HTML, LCOV, Cobertura,
-and JSON summary output. CI uploads the merged Tier A report to Codecov with the
-`unit` flag and keeps the HTML report as a GitHub artifact.
+and JSON summary output. Coverage stays on GitHub, with no external service: CI
+writes a lines/statements/functions/branches table to the run's summary page
+and keeps the merged report (HTML included) and each Tier A project's
+`coverage/<projectRoot>/junit.xml` in the `unit-coverage` artifact, also after
+test failures.
 
-Each Tier A Jest run also writes `coverage/<projectRoot>/junit.xml` through
-`jest-junit`, with file paths as test class names for Codecov Test Analytics.
-The report lives inside the test target's coverage output so Nx cache restores
-include it, and concurrent projects cannot overwrite one another's results.
-CI uploads available JUnit reports with `codecov-action@v7` and
-`report_type: test_results`, including after test failures, and keeps them in
-the `unit-coverage` artifact. Cancelled runs and runs without reports skip the
-test-results upload. Upload errors are non-blocking for this analytics step;
-test failures and the existing coverage upload remain blocking. Analytics
-covers executed Tier A tests only: projects skipped after the first failure
-and out-of-scope suites do not contribute results.
-
-Passing the local coverage health checks does not guarantee that Codecov's
-`patch` check passes: it separately evaluates changed code, including partially
-covered branches, against the target reported for the current PR head. Inspect
-the affected files in the coverage report and add scenario coverage for missing
-paths before pushing; the overall project percentage alone is insufficient.
-
-Codecov uploads require the repository upload token in the GitHub Actions
-repository secret `CODECOV_TOKEN`. The workflow passes that secret to the
-uploader and fails on upload errors; it only uploads after the complete Tier A
-coverage suite and health checks succeed. The artifact upload still runs on
-failure to preserve diagnostic reports. Fork pull requests use Codecov's
-tokenless fork uploads without access to the repository secret. Dependabot
-pull requests also lack Actions secrets, so their uploads use a
-`dependabot:`-prefixed Codecov branch for tokenless authentication.
-
-Keep Codecov's default branch set to `master`. The README's Shields badge also
-selects `master` explicitly in its URL path (`/iptvnator/master`); a
-`?branch=master` query parameter does not select a branch for that badge.
-If coverage appears stale, compare the Codecov commit with the GitHub run and
-check the upload log for authentication errors. Fix the secret rather than
-changing source exclusions or coverage ratchets to correct a reporting problem.
+Passing the local coverage health checks does not guarantee that changed code
+is covered: inspect the affected files in the coverage report and add scenario
+coverage for missing paths before pushing; the overall project percentage alone
+is insufficient.
 
 ## E2E
 

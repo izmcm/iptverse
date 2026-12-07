@@ -3,7 +3,6 @@
     "reporting": {
         "mergedCoverageDir": "coverage/merged",
         "e2eSummaryDir": "coverage/e2e",
-        "unitCodecovFlag": "unit",
         "coverageRatchet": {
             "merged": {
                 "statements": 69.54,

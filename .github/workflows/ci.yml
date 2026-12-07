@@ -186,8 +186,6 @@ jobs:
         permissions:
             contents: read
             pull-requests: read
-            # Codecov Bundle Analysis authenticates with GitHub OIDC.
-            id-token: write
 
         steps:
             - name: Checkout code
@@ -290,19 +288,6 @@ jobs:
               env:
                   CI: true
                   NX_TASKS_RUNNER_DYNAMIC_OUTPUT: false
-
-            # The standalone analyzer supports Angular's esbuild output.
-            # Keep its Linux/macOS-only package out of the workspace install.
-            - name: Upload renderer bundle analysis to Codecov
-              if: >-
-                  github.event_name != 'pull_request' ||
-                  (github.event.pull_request.head.repo.full_name == github.repository &&
-                  github.event.pull_request.user.login != 'dependabot[bot]')
-              continue-on-error: true
-              timeout-minutes: 3
-              run: >-
-                  pnpm dlx @codecov/bundle-analyzer@2.0.1 dist/apps/web
-                  --config-file=tools/performance/codecov-bundle.json
 
             # Fails when renderer.initialBytes exceeds value + slack committed
             # in tools/performance/journey-baselines.json. Baselines only move
@@ -686,27 +671,14 @@ jobs:
                       coverage/**/junit.xml
                   retention-days: 14
 
-            - name: Upload unit test results to Codecov
-              if: ${{ !cancelled() && hashFiles('coverage/**/junit.xml') != '' }}
-              uses: codecov/codecov-action@v7
-              with:
-                  report_type: test_results
-                  directory: ./coverage
-                  flags: unit
-                  name: iptvnator-unit-tests
-                  override_branch: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' && format('dependabot:{0}', github.head_ref) || '' }}
-                  token: ${{ secrets.CODECOV_TOKEN }}
-
-            - name: Upload unit coverage to Codecov
+            # Coverage stays on GitHub: a table on the run's summary page, and
+            # the full HTML report in the unit-coverage artifact above.
+            - name: Unit coverage summary
               if: ${{ !cancelled() && steps.unit-coverage.outcome == 'success' }}
-              uses: codecov/codecov-action@v7
-              with:
-                  files: ./coverage/merged/lcov.info,./coverage/merged/cobertura-coverage.xml
-                  flags: unit
-                  name: iptvnator-unit
-                  # Dependabot cannot read Actions secrets. Like fork uploads,
-                  # its PR reports use a prefixed, tokenless Codecov branch.
-                  override_branch: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' && format('dependabot:{0}', github.head_ref) || '' }}
-                  fail_ci_if_error: true
-                  disable_search: true
-                  token: ${{ secrets.CODECOV_TOKEN }}
+              run: |
+                  node -e '
+                  const t = require("./coverage/merged/coverage-summary.json").total;
+                  console.log("## Unit coverage\n\n| Metric | Covered | Total | % |\n| --- | --: | --: | --: |");
+                  for (const k of ["lines", "statements", "functions", "branches"])
+                      console.log(`| ${k} | ${t[k].covered} | ${t[k].total} | ${t[k].pct}% |`);
+                  ' >> "$GITHUB_STEP_SUMMARY"

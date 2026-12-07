@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { NativePlayer } from '@iptvnator/tv/data-access';
 import { Media, Progress } from '@iptvnator/tv/util';
-test('native player records only confirmed playback, saves on pause and exposes write failures', async () => {
+test('native player records only confirmed playback, saves on pause and exposes write failures', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
     const dom = new JSDOM('<video></video>');
     const previousDocument = globalThis.document;
     const previousWindow = globalThis.window;
@@ -66,6 +67,10 @@ test('native player records only confirmed playback, saves on pause and exposes 
         assert.equal(video.currentTime, 22);
         video.dispatchEvent(new dom.window.Event('seeked'));
         await Promise.resolve();
+        // A seek is saved once the position stays put for 2 s.
+        assert.equal(saved.length, 0);
+        t.mock.timers.tick(2000);
+        await Promise.resolve();
         assert.equal(saved.length, 1);
         video.currentTime = 30;
         video.dispatchEvent(new dom.window.Event('pause'));
@@ -112,6 +117,7 @@ test('native player records only confirmed playback, saves on pause and exposes 
         video.dispatchEvent(new dom.window.Event('ended'));
         player.seekTo(22);
         video.dispatchEvent(new dom.window.Event('seeked'));
+        t.mock.timers.tick(2000);
         assert.equal(saved.at(-1)?.seconds, 22);
         assert.equal(saved.at(-1)?.watched, undefined);
 
@@ -119,6 +125,7 @@ test('native player records only confirmed playback, saves on pause and exposes 
         video.dispatchEvent(new dom.window.Event('ended'));
         player.seekTo(0);
         video.dispatchEvent(new dom.window.Event('seeked'));
+        t.mock.timers.tick(2000);
         assert.equal(saved.at(-1)?.seconds, 0);
         assert.equal(saved.at(-1)?.watched, undefined);
     } finally {
