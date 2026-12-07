@@ -35,6 +35,8 @@ test('a channel dialog button owns Space without pausing the stream', async ({
     await page.locator('[data-focus="player-channels"]').click();
     const drawer = page.getByRole('dialog', { name: 'Channel browser' });
     const close = drawer.locator('[data-focus="channels-close"]');
+    // Opening focuses the playing channel on the next frame; let it land first.
+    await expect(drawer.locator(':focus')).toHaveCount(1);
     await close.focus();
     await expect(close).toBeFocused();
     await page.keyboard.press('Space');

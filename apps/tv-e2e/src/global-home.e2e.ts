@@ -594,9 +594,15 @@ test('cross-source playback retry restores the complete Home origin', async ({
     });
     await page.locator('main').evaluate((e) => (e.scrollTop = 400));
     await resume(page, sourceA).focus();
+    // The origin is where Home was when the title was chosen: clicking can
+    // scroll the card further into view first.
+    await resume(page, sourceA).click();
     const scroll = await page.locator('main').evaluate((e) => e.scrollTop);
     expect(scroll).toBeGreaterThan(0);
-    await cardAction(page, resume(page, sourceA));
+    await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Resume', exact: true })
+        .click();
     const retry = page.getByRole('button', {
         name: 'Retry playback',
         exact: true,
