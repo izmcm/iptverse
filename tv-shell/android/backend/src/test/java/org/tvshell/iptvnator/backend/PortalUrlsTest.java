@@ -29,30 +29,6 @@ public class PortalUrlsTest {
         }
     }
 
-    public void testEncodeStalkerCmdValue() {
-        assertEquals("cmd encoding", "ffrt%20http://x/1%20%3A%20%3B%26%23%22%C3%A9+%20%C3%BC",
-            PortalUrls.encodeStalkerCmdValue("ffrt http://x/1 %3A ;&#\"é+ ü"));
-    }
-
-    public void testBuildStalkerRequestUrl() {
-        Map<String, String> params = new LinkedHashMap<String, String>();
-        params.put("type", "itv");
-        params.put("action", "create_link");
-        params.put("cmd", "ffrt http://a/b?c=d&e");
-        params.put("JsHttpRequest", "1-xml");
-        params.put("a b", "c&d");
-        assertEquals("full url",
-            "http://portal.example:8080/stalker_portal/server/load.php?type=itv&action=create_link&cmd=ffrt%20http://a/b?c=d%26e&JsHttpRequest=1-xml&a b=c%26d",
-            PortalUrls.buildStalkerRequestUrl("http://portal.example:8080/stalker_portal/server/load.php?junk=1", params));
-
-        Map<String, String> handshake = new LinkedHashMap<String, String>();
-        handshake.put("type", "stb");
-        handshake.put("action", "handshake");
-        handshake.put("token", "T");
-        assertEquals("JsHttpRequest appended", "http://portal.example/c/?type=stb&action=handshake&token=T&JsHttpRequest=1-xml",
-            PortalUrls.buildStalkerRequestUrl("http://portal.example/c/", handshake));
-    }
-
     public void testEncodeURIComponentMatchesJavaScript() {
         assertEquals("spaces and reserved", "a%20b%26c%3Dd%2Fe%3F%C3%A9!'()*~_.-", PortalUrls.encodeURIComponent("a b&c=d/e?é!'()*~_.-"));
         Map<String, String> q = new LinkedHashMap<String, String>();

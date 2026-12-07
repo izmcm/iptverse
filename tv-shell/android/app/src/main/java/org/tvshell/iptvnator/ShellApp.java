@@ -50,7 +50,7 @@ public class ShellApp extends Application {
                 return listening(bound, false);
             }
         }
-        int base = Prefs.basePort(this);
+        int base = Prefs.BASE_PORT;
         for (int port = base; port < base + 5; port++) {
             if (port == preferred) continue;
             TvShellServer bound = tryBind(prefs, port);

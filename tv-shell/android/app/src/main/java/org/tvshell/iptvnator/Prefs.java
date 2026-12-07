@@ -8,10 +8,7 @@ public class Prefs {
 
     public static final String NAME = "tvshell";
     public static final String KEY_LAYOUT_WIDTH = "layoutWidth";
-    public static final String KEY_PROMPT_ON_ERROR = "promptExternalOnError";
-    public static final String KEY_EXTERNAL_PLAYER = "externalPlayerPackage";
     public static final String KEY_SERVER_PORT = "serverPort";
-    private static final String KEY_NATIVE_PLAYBACK = "native_playback";
     public static final String KEY_DEBUG = "webDebug";
 
     public static final int DEFAULT_LAYOUT_WIDTH = 1280;
@@ -19,11 +16,10 @@ public class Prefs {
     private final SharedPreferences prefs;
 
     public Prefs(Context context) {
-        basePort = basePort(context);
         prefs = context.getApplicationContext().getSharedPreferences(NAME, Context.MODE_PRIVATE);
     }
 
-    /** CSS layout width of the web app (960 = big & phone-like, 1280 = desktop, 1600 = dense). */
+    /** CSS layout width of the web app (960 = big, 1280 = default, 1600 = dense). */
     public int layoutWidth() {
         return prefs.getInt(KEY_LAYOUT_WIDTH, DEFAULT_LAYOUT_WIDTH);
     }
@@ -32,47 +28,15 @@ public class Prefs {
         prefs.edit().putInt(KEY_LAYOUT_WIDTH, width).apply();
     }
 
-    public boolean nativePlayback() {
-        return prefs.getBoolean(KEY_NATIVE_PLAYBACK, false);
-    }
-
-    public void setNativePlayback(boolean enabled) {
-        prefs.edit().putBoolean(KEY_NATIVE_PLAYBACK, enabled).apply();
-    }
-
-    /** Offer the external player when the browser player cannot play a stream. */
-    public boolean promptExternalOnError() {
-        return prefs.getBoolean(KEY_PROMPT_ON_ERROR, true);
-    }
-
-    public void setPromptExternalOnError(boolean value) {
-        prefs.edit().putBoolean(KEY_PROMPT_ON_ERROR, value).apply();
-    }
-
-    /** Package name of the preferred external player, or null for the system chooser. */
-    public String externalPlayerPackage() {
-        String value = prefs.getString(KEY_EXTERNAL_PLAYER, null);
-        return value == null || value.isEmpty() ? null : value;
-    }
-
-    public void setExternalPlayerPackage(String packageName) {
-        prefs.edit().putString(KEY_EXTERNAL_PLAYER, packageName == null ? "" : packageName).apply();
-    }
-
     public int serverPort() {
-        return prefs.getInt(KEY_SERVER_PORT, basePort);
+        return prefs.getInt(KEY_SERVER_PORT, BASE_PORT);
     }
 
     /**
-     * First loopback port this APK tries. "IPTVnator TV" (package suffix .tv) and
-     * "IPTVnator Full" install side by side; separate ranges keep each one's web
-     * storage origin from being taken by the other on a first start.
+     * First loopback port the app tries. The web app's storage belongs to this
+     * origin, so it never changes: installed TVs keep their sources and history.
      */
-    public static int basePort(Context context) {
-        return context.getPackageName().endsWith(".tv") ? 43340 : 43330;
-    }
-
-    private final int basePort;
+    public static final int BASE_PORT = 43340;
 
     /** False until the first server start persisted the port the web app's storage belongs to. */
     public boolean hasServerPort() {

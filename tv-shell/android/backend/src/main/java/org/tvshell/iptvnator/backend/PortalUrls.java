@@ -12,13 +12,11 @@ import java.util.regex.Pattern;
 
 /**
  * Ports of the URL helpers in libs/shared/interfaces:
- * {@code normalizeXtreamServerUrl}, {@code buildStalkerRequestUrl} and
- * {@code encodeStalkerCmdValue}.
+ * {@code normalizeXtreamServerUrl}.
  */
 public final class PortalUrls {
 
     private static final Pattern XTREAM_API_ENDPOINT_PATTERN = Pattern.compile("/(?:get|player_api|panel_api)\\.php$", Pattern.CASE_INSENSITIVE);
-    private static final Pattern SAFE_CMD_CHAR = Pattern.compile("^[A-Za-z0-9\\-_.~!*()/:?@$,+=\\[\\]%]$");
     private static final Charset UTF8 = Charset.forName("UTF-8");
 
     private PortalUrls() {
@@ -77,46 +75,6 @@ public final class PortalUrls {
         } catch (UnsupportedEncodingException e) {
             throw new IllegalStateException(e);
         }
-    }
-
-    /** Wire encoding of the Stalker {@code cmd} parameter (see stalker-cmd-encoding.util.ts). */
-    public static String encodeStalkerCmdValue(String value) {
-        StringBuilder encoded = new StringBuilder(value.length() + 16);
-        int i = 0;
-        while (i < value.length()) {
-            int codePoint = value.codePointAt(i);
-            String ch = new String(Character.toChars(codePoint));
-            if (codePoint < 128 && SAFE_CMD_CHAR.matcher(ch).matches()) {
-                encoded.append(ch);
-            } else {
-                for (byte b : ch.getBytes(UTF8)) {
-                    encoded.append('%').append(String.format(Locale.ROOT, "%02X", b & 0xFF));
-                }
-            }
-            i += Character.charCount(codePoint);
-        }
-        return encoded.toString();
-    }
-
-    /** Port of buildStalkerRequestUrl(): origin + pathname + hand-assembled query. */
-    public static String buildStalkerRequestUrl(String portalUrl, Map<String, String> requestParams) {
-        URI url = parse(portalUrl);
-        String path = url.getRawPath() == null || url.getRawPath().isEmpty() ? "/" : url.getRawPath();
-        StringBuilder query = new StringBuilder();
-        for (Map.Entry<String, String> entry : requestParams.entrySet()) {
-            if (query.length() > 0) query.append('&');
-            if (entry.getKey().equals("cmd")) {
-                query.append("cmd=").append(encodeStalkerCmdValue(entry.getValue()));
-            } else {
-                query.append(entry.getKey()).append('=').append(encodeURIComponent(entry.getValue()));
-            }
-        }
-        String jsHttpRequest = requestParams.get("JsHttpRequest");
-        if (jsHttpRequest == null || jsHttpRequest.isEmpty()) {
-            if (query.length() > 0) query.append('&');
-            query.append("JsHttpRequest=1-xml");
-        }
-        return origin(url) + path + "?" + query;
     }
 
     /** Appends query parameters (encodeURIComponent-encoded) to a URL that has none. */
