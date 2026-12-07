@@ -26,7 +26,7 @@
             "inputs": [
                 "default",
                 "{workspaceRoot}/eslint.config.mjs",
-                "{workspaceRoot}/tools/eslint-rules/**/*",
+                
                 "{workspaceRoot}/tools/eslint/**/*"
             ],
             "command": "eslint \"tools/eslint/*.mjs\""
