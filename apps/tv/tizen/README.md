@@ -1,84 +1,57 @@
-# IPTVnator on a Samsung TV
+# IPTVnator TV on a Samsung TV
 
-IPTVnator is not in the Samsung TV store. You install it on your TV in
-Developer Mode. The app targets Tizen 5.5 and newer (2020 models on).
+IPTVnator TV is not in the Samsung store: you install it in Developer Mode
+with [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung), which signs
+it for your TV. It needs Tizen 5.5 or newer (2020 models on). The TV talks to
+Xtream and M3U providers itself; there is no server to host.
 
-There are two ways to install it:
+## 1. Developer Mode (TV, once)
 
-- **[Ready-made build with Apps2Samsung](#install-with-apps2samsung)** (easiest):
-  download `IPTVnator-TV.wgt` and let Apps2Samsung sign and install it.
-- **[Build and sign it yourself](#build-and-sign-it-yourself)** with Tizen Studio.
+1. Open **Apps** and type `1 2 3 4 5` with the remote (or the on-screen
+   keypad).
+2. Turn **Developer mode** on and enter, as **Host PC IP**, the address of
+   the computer or phone that will run Apps2Samsung.
+3. Restart the TV: hold the power button until the logo appears.
 
-No server is needed: the TV talks to Xtream and M3U providers itself.
-
-## Install with Apps2Samsung
-
-Put the TV in Developer Mode first, with this computer's IP address as Host PC IP
-(see the [Apps2Samsung FAQ](https://github.com/Apps2Samsung/Apps2Samsung/wiki/FAQ)).
+## 2. Install (Apps2Samsung)
 
 1. Install [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung/releases/latest)
-   (Windows, macOS, Linux, or its Android app) and open it. It finds the TV, or
-   add it with **⋯ → Add TV by IP…**.
-2. Download `IPTVnator-TV.wgt` from the
-   [`tv-latest` release](https://github.com/izmcm/iptvnator/releases/tag/tv-latest).
-   The file is unsigned on purpose: a TV only accepts apps signed for itself.
-3. Under **Advanced options**, turn on **Custom WGT** and choose the file.
-4. Install. The first time, Apps2Samsung asks you to sign in with a Samsung
-   account to create a certificate for your TV, then reuses it.
+   (Windows, macOS, Linux or Android) and open it. It finds the TV; if not,
+   use **⋯ → Add TV by IP…**.
+2. Pick the app, either way:
+    - **From this repository**: add `https://github.com/izmcm/iptvnator` under
+      **Settings → Installing → Your sources** and choose IPTVnator TV.
+    - **From a file**: download `IPTVnator-TV.wgt` from the
+      [`tv-latest` release](https://github.com/izmcm/iptvnator/releases/tag/tv-latest),
+      then under **Advanced options** turn on **Custom WGT** and choose it.
+      The file is unsigned on purpose: a TV only accepts apps signed for
+      itself.
+3. Install. The first time, Apps2Samsung asks you to sign in with a Samsung
+   account to create your TV's certificate, then reuses it.
 
-**IPTVnator TV** then appears under Apps. It updates itself afterwards
-(Settings → About → Updates); your sources and settings stay on the TV.
-
-Apps2Samsung can also install it straight from this repository: add
-`https://github.com/izmcm/iptvnator` under **Settings → Installing → Your
-sources** and pick IPTVnator TV.
+**IPTVnator TV** appears under Apps. You install it once: it updates itself
+(Settings → About → Updates), and your sources and settings stay on the TV.
 
 ## First run
 
-- **Add a source** under Sources: Xtream (server, username, password) or an M3U
-  link. An Xtream panel's M3U link (`get.php?username=…&password=…`) is saved as
-  an Xtream source, so series, film details and the guide work.
-- **Add from phone** avoids typing with the remote: the TV shows a QR code and a
-  6-digit code; on a phone on the same Wi-Fi, fill in the source and send it.
-- **Subtitles** for films and episodes come from Stremio addons (OpenSubtitles
-  v3 by default). Settings → Subtitles holds the addon URLs and your preferred
-  languages as codes, in order (`pob` Portuguese (Brazil), `por` Portuguese,
-  `eng` English, `spa` Spanish…). While watching, **Subtitles** lists every
-  offered language and adjusts delay, size, position, opacity and colours with
-  a live preview.
+- **Add a source** under Sources: Xtream (server, username, password) or an
+  M3U link. An Xtream panel's M3U link (`get.php?username=…&password=…`) is
+  saved as an Xtream source, so series, film details and the guide work.
+- **Add from phone** saves typing with the remote: the TV shows a QR code and
+  a 6-digit code; on a phone on the same Wi-Fi, fill in the source and send
+  it.
+- **Subtitles** for films and episodes come from Stremio addons
+  (OpenSubtitles v3 by default). Settings → Subtitles holds the addon URLs
+  and your languages as codes, in order (`pob` Portuguese (Brazil), `por`
+  Portuguese, `eng` English, `spa` Spanish…). While watching, **Subtitles**
+  lists every language offered and adjusts delay, size, position, opacity and
+  colours with a live preview.
 
-## Build and sign it yourself
+## Troubleshooting
 
-The TV must be in Developer Mode, with this computer's IP address as Host PC IP.
-
-### Install the tools (computer)
-
-Install [Tizen Studio](https://developer.samsung.com/smarttv/develop/getting-started/setting-up-sdk/installing-tv-sdk.html)
-with **Samsung TV Extension** and **Samsung Certificate Extension**. Put `tizen`
-(`tizen.bat` on Windows) and `sdb` on your PATH.
-
-### Create your certificate (computer, once)
-
-In Tizen Studio's **Certificate Manager**, create a **Samsung** certificate profile
-for a TV, sign in with your Samsung account, and add your TV's DUID (shown after
-`sdb connect <tv-ip>:26101`). This profile is yours: keep it out of Git and back it up.
-See Samsung's [certificate guide](https://developer.samsung.com/smarttv/develop/getting-started/setting-up-sdk/creating-certificates.html).
-
-### Build and sign (computer)
-
-```sh
-corepack pnpm install --frozen-lockfile
-TIZEN_SIGNING_PROFILE='<your-profile>' corepack pnpm nx run tv:package-tizen
-```
-
-On PowerShell, set `$env:TIZEN_SIGNING_PROFILE = '<your-profile>'` first. The
-signed app is in `dist/tv-tizen-package`. For an unsigned widget to install
-with Apps2Samsung instead, run `corepack pnpm nx run tv:verify-build` and zip
-the contents of `dist/tv-tizen-input` as a `.wgt`.
-
-### Install (computer → TV)
-
-```sh
-sdb connect <tv-ip>:26101
-tizen install -s <tv-ip>:26101 -n "<file>.wgt" -- dist/tv-tizen-package
-```
+- **Apps2Samsung does not find the TV**: check that Developer mode is on, that
+  Host PC IP is the device running Apps2Samsung, and that both are on the same
+  network; then restart the TV.
+- **Install fails with a certificate or signature error**: an IPTVnator TV
+  signed with another certificate is installed. Remove it from Apps and
+  install again.
