@@ -83,5 +83,5 @@ which a TV can follow from Settings → About → Updates.
 ## License
 
 [MIT](LICENSE.md), as upstream. The IPTVnator name and logo belong to the
-upstream project ([TRADEMARK.md](TRADEMARK.md)), so this fork uses its own name
-and logo.
+upstream project ([4gray](https://github.com/4gray)), so this fork uses its own
+name and logo.
