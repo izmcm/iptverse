@@ -45,13 +45,13 @@ _Screenshots use fictional demo content and generated artwork._
 ## Install
 
 The newest builds are always in the
-[`tv-latest` release](https://github.com/izmcm/iptvnator/releases/tag/tv-latest).
+[`tv-latest` release](https://github.com/izmcm/iptverse/releases/tag/tv-latest).
 
-| TV                                | How to install                                                                                                                                                                                                                                                             |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Samsung** (Tizen 5.5+, 2020 on) | Developer Mode and [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung): add `https://github.com/izmcm/iptvnator` under **Settings → Installing → Your sources**, or install `IPTVerse.wgt` as a **Custom WGT**. See the [Samsung guide](apps/tv/tizen/README.md). |
-| **LG** (webOS 5+)                 | Install `IPTVerse.ipk` in Developer Mode; see the [LG guide](apps/tv/README.md#lg-webos).                                                                                                                                                                                  |
-| **Fire TV / Android TV**          | In the **Downloader** app, enter the `IPTVerse.apk` release link. With ADB: `adb install -r IPTVerse.apk`. See the [Fire TV guide](tv-shell/README.md).                                                                                                                    |
+| TV                                | How to install                                                                                                                                                                                                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Samsung** (Tizen 5.5+, 2020 on) | Developer Mode and [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung): add `https://github.com/izmcm/iptverse` under **Settings → Installing → Your sources**, or install `IPTVerse.wgt` as a **Custom WGT**. See the [Samsung guide](apps/tv/tizen/README.md). |
+| **LG** (webOS 5+)                 | Install `IPTVerse.ipk` in Developer Mode; see the [LG guide](apps/tv/README.md#lg-webos).                                                                                                                                                                                 |
+| **Fire TV / Android TV**          | In the **Downloader** app, enter the `IPTVerse.apk` release link. With ADB: `adb install -r IPTVerse.apk`. See the [Fire TV guide](tv-shell/README.md).                                                                                                                   |
 
 After the first install the app keeps itself up to date: every push to
 `master` publishes the new app, and the TV downloads it in the background

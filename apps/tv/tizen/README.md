@@ -19,10 +19,10 @@ Xtream and M3U providers itself; there is no server to host.
    (Windows, macOS, Linux or Android) and open it. It finds the TV; if not,
    use **⋯ → Add TV by IP…**.
 2. Pick the app, either way:
-    - **From this repository**: add `https://github.com/izmcm/iptvnator` under
+    - **From this repository**: add `https://github.com/izmcm/iptverse` under
       **Settings → Installing → Your sources** and choose IPTVerse.
     - **From a file**: download `IPTVerse.wgt` from the
-      [`tv-latest` release](https://github.com/izmcm/iptvnator/releases/tag/tv-latest),
+      [`tv-latest` release](https://github.com/izmcm/iptverse/releases/tag/tv-latest),
       then under **Advanced options** turn on **Custom WGT** and choose it.
       The file is unsigned on purpose: a TV only accepts apps signed for
       itself.

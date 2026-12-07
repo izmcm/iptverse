@@ -39,7 +39,7 @@ parser fixtures with `node tv-shell/tools/gen-parser-fixtures.mjs`.
    apps from unknown sources (or _Install unknown apps → Downloader_). For ADB,
    enable _ADB debugging_ too.
 2. In the **Downloader** app, enter the `IPTVerse.apk` link of the release,
-   `https://github.com/izmcm/iptvnator/releases/download/tv-latest/IPTVerse.apk`. With ADB:
+   `https://github.com/izmcm/iptverse/releases/download/tv-latest/IPTVerse.apk`. With ADB:
 
     ```sh
     adb connect <fire-tv-ip>

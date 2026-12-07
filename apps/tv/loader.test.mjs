@@ -13,7 +13,7 @@ const loader = (updates) =>
         .join('"packaged"')
         .split('__TV_UPDATES__')
         .join(String(updates));
-const ROOT = 'https://raw.githubusercontent.com/izmcm/iptvnator/';
+const ROOT = 'https://raw.githubusercontent.com/izmcm/iptverse/';
 const app = (label) =>
     `document.getElementById('app').textContent = ''; ` +
     `document.getElementById('app').appendChild(document.createElement('main')).id = '${label}';` +

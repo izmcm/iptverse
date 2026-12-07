@@ -19,7 +19,7 @@
  * needs a reinstall; this only replaces the JavaScript bundle.
  */
 (function () {
-    var ROOT = 'https://raw.githubusercontent.com/izmcm/iptvnator/';
+    var ROOT = 'https://raw.githubusercontent.com/izmcm/iptverse/';
     var BUNDLED = {
         src: __BUNDLED_SRC__,
         build: __BUNDLED_BUILD__,
