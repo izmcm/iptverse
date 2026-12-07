@@ -17,7 +17,7 @@ import {
 import {
     XtreamClient,
     resolveXtreamVodPlaybackSource,
-} from '@iptvnator/portal/xtream/client';
+} from '@iptvnator/tv/xtream-client';
 const source: Source = {
     id: 'a',
     provider: 'xtream',

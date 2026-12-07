@@ -1,0 +1,12 @@
+{
+    "extends": "../../../tsconfig.base.json",
+    "compilerOptions": {
+        "outDir": "../../../dist/out-tsc",
+        "module": "commonjs",
+        "moduleResolution": "node10",
+        "strict": true,
+        "types": ["jest", "node"],
+        "ignoreDeprecations": "6.0"
+    },
+    "include": ["jest.config.ts", "src/**/*.spec.ts"]
+}

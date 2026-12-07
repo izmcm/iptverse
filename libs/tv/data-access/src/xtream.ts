@@ -2,7 +2,7 @@ import {
     XtreamClient,
     xtreamCatalogTimestamp,
     resolveXtreamVodPlaybackSource,
-} from '@iptvnator/portal/xtream/client';
+} from './xtream-client/client';
 import {
     Catalog,
     CatalogSort,

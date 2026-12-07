@@ -7,7 +7,7 @@ import {
     Source,
 } from '@iptvnator/tv/util';
 import { createProvider, ProviderTransport } from '@iptvnator/tv/data-access';
-import { xtreamCatalogTimestamp } from '@iptvnator/portal/xtream/client';
+import { xtreamCatalogTimestamp } from '@iptvnator/tv/xtream-client';
 const signal = new AbortController().signal;
 class Transport extends ProviderTransport {
     calls: Record<string, string | number>[] = [];
