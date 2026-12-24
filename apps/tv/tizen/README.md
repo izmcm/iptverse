@@ -55,3 +55,6 @@ Xtream and M3U providers itself; there is no server to host.
 - **Install fails with a certificate or signature error**: an IPTVerse
   signed with another certificate is installed. Remove it from Apps and
   install again.
+- **Two IPTVerse apps under Apps**: builds before 2026-12-24 used another
+  package ID, so they install as a separate app. Add your sources to the new
+  one (Add from phone helps), then remove the old one.
