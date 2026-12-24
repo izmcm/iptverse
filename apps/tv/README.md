@@ -13,6 +13,10 @@ The TV talks to Xtream and M3U providers itself; there is no server to host.
 The Fire TV APK carries a small loopback server that fetches provider APIs
 for its WebView.
 
+To try it without a provider, add the M3U source
+`https://raw.githubusercontent.com/izmcm/iptverse/master/apps/tv/docs/demo.m3u`:
+public test streams and open movies. Samsung's store testers use it too.
+
 ## Development
 
 From the repository root, with the Node version in [`.nvmrc`](../../.nvmrc):
