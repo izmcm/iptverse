@@ -1,11 +1,12 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { focusKey, restoreFocus } from '@iptvnator/tv/ui';
 
 /**
  * Remote shortcuts of the fullscreen player, without picking a button first.
  * OK with the controls dormant pauses and shows them. Left/Right skip 10
  * seconds while dormant, or with focus on Play/Pause or Skip intro; elsewhere
- * the arrows keep moving focus.
+ * the arrows keep moving focus. Returns the seconds just skipped, for feedback:
+ * quick presses add up and it returns to zero after a moment.
  */
 export function usePlayerShortcuts(state: {
     enabled: boolean;
@@ -17,6 +18,12 @@ export function usePlayerShortcuts(state: {
 }) {
     const latest = useRef(state);
     latest.current = state;
+    const [skipped, setSkipped] = useState(0);
+    useEffect(() => {
+        if (!skipped) return;
+        const timer = setTimeout(() => setSkipped(0), 900);
+        return () => clearTimeout(timer);
+    }, [skipped]);
     useEffect(() => {
         const keydown = (event: KeyboardEvent) => {
             const s = latest.current;
@@ -38,7 +45,12 @@ export function usePlayerShortcuts(state: {
             event.preventDefault();
             event.stopImmediatePropagation();
             if (ok) s.toggle();
-            else s.seek(left ? -10 : 10);
+            else {
+                const delta = left ? -10 : 10;
+                s.seek(delta);
+                // Changing direction starts the count again.
+                setSkipped((sum) => (sum * delta > 0 ? sum + delta : delta));
+            }
             s.reveal();
             // So the next press, with the controls now showing, acts on it.
             restoreFocus('player-toggle');
@@ -47,4 +59,5 @@ export function usePlayerShortcuts(state: {
         window.addEventListener('keydown', keydown, true);
         return () => window.removeEventListener('keydown', keydown, true);
     }, []);
+    return skipped;
 }

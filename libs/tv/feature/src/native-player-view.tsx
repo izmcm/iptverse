@@ -63,7 +63,7 @@ export function NativePlayerView({
         element?.ended && current && current.kind !== 'live'
             ? tv.startOver(current)
             : tv.player.current?.toggle();
-    usePlayerShortcuts({
+    const skipped = usePlayerShortcuts({
         enabled: tv.fullscreen && !!current && !overlay.panel && !subtitlePanel,
         seekable: current?.kind !== 'live',
         controlsVisible: controls.visible || !!tv.error,
@@ -99,6 +99,15 @@ export function NativePlayerView({
             ) : (
                 <SubtitleOverlay tv={tv} sub={sub} />
             )}
+            {skipped && tv.fullscreen ? (
+                <div
+                    class={`tv-seek-hint ${skipped < 0 ? 'back' : 'forward'}`}
+                    role="status"
+                >
+                    {skipped > 0 ? '+' : '−'}
+                    {Math.abs(skipped)}s
+                </div>
+            ) : null}
             {intro.visible ? <SkipIntroButton skip={intro.skip} /> : null}
             {tv.fullscreen && upNext.card ? (
                 <UpNextCard

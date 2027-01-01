@@ -93,6 +93,7 @@ test('picture clicks and Space after seeking toggle playback without activating 
     await toggle.focus();
     await page.keyboard.press('ArrowLeft');
     await expect.poll(time).toBeLessThan(15);
+    await expect(player.locator('.tv-seek-hint')).toHaveText('−10s');
     await page.keyboard.press('ArrowRight');
     await expect.poll(time).toBeGreaterThanOrEqual(19.5);
     await expect(toggle).toBeFocused();

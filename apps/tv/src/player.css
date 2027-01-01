@@ -223,3 +223,27 @@
     background: var(--tv-control);
     white-space: nowrap;
 }
+
+/* Feedback for a Left/Right skip, on the side the video moved towards. */
+.tv-seek-hint {
+    position: absolute;
+    top: 50%;
+    z-index: 3;
+    margin-top: -40px;
+    padding: var(--tv-space-2) var(--tv-space-3);
+    border-radius: var(--tv-control-radius);
+    background: rgba(12, 11, 15, 0.88);
+    color: var(--tv-text);
+    font-size: var(--tv-type-heading);
+    font-weight: 700;
+    line-height: 48px;
+    pointer-events: none;
+}
+
+.tv-seek-hint.back {
+    left: 18%;
+}
+
+.tv-seek-hint.forward {
+    right: 18%;
+}
