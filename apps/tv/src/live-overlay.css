@@ -32,7 +32,13 @@
         rgba(13, 11, 20, 0.88)
     );
 }
-.live-overlay-panel > .channel-pane {
+.drawer-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+.drawer-body > .channel-pane {
     flex: 1;
 }
 .drawer-toolbar {
@@ -49,7 +55,7 @@
 .live-overlay .channel.is-playing {
     background: #2b2343;
 }
-.live-overlay-panel > [role='alert'] {
+.drawer-body > [role='alert'] {
     margin: 12px 8px 0;
     font-size: var(--tv-type-meta);
 }

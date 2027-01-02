@@ -138,7 +138,22 @@ export function LiveOverlay({
                         close={overlay.close}
                     />
                 ) : (
-                    <>
+                    <div
+                        class="drawer-body"
+                        onKeyDown={(event) => {
+                            const right = event.keyCode === 39;
+                            if (!right && event.keyCode !== 37) return;
+                            const list = (event.target as Element).closest(
+                                '.channel-pane'
+                            );
+                            if (!list) return;
+                            // Sideways never jumps up to the toolbar; Right,
+                            // towards the picture, closes the drawer.
+                            event.preventDefault();
+                            event.stopPropagation();
+                            if (right) overlay.close();
+                        }}
+                    >
                         <div class="drawer-toolbar">
                             <button
                                 data-focus="channels-close"
@@ -165,7 +180,7 @@ export function LiveOverlay({
                                 </button>
                             </p>
                         ) : null}
-                    </>
+                    </div>
                 )}
             </div>
         </div>

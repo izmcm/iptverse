@@ -188,6 +188,12 @@ function ProgrammeSchedule({ rows }: { rows: GuideProgram[] }) {
                         setScroll(event.currentTarget.scrollTop)
                     }
                     onKeyDown={(event) => {
+                        // Nothing is left of the schedule.
+                        if (event.keyCode === 37) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            return;
+                        }
                         if (
                             event.key === 'ArrowRight' ||
                             event.keyCode === 39
@@ -260,6 +266,12 @@ function ProgrammeSchedule({ rows }: { rows: GuideProgram[] }) {
                             event.preventDefault();
                             event.stopPropagation();
                             choose(selected, true);
+                            return;
+                        }
+                        // Nor right of the description.
+                        if (event.keyCode === 39) {
+                            event.preventDefault();
+                            event.stopPropagation();
                             return;
                         }
                         const down =

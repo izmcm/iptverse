@@ -81,6 +81,30 @@ const verticalRegion = (e: Element) =>
     e.closest('[data-tv-modal], .native-player, nav, main');
 
 /**
+ * Side-by-side panes of one page (`data-tv-column`, e.g. the channel list and
+ * the preview). Up/Down stay in the pane; a sideways move into one lands on its
+ * `data-tv-entry` or its chosen item, not on whatever happens to be level.
+ */
+const columnOf = (e: Element) => e.closest('[data-tv-column]');
+
+function entry(from: Element, target: HTMLElement): HTMLElement {
+    // Into the side menu: the page you are on, whatever the height.
+    if (target.closest('nav') && !from.closest('nav'))
+        return (
+            document.querySelector<HTMLElement>(
+                '[data-focus^="nav:"][aria-current="page"]'
+            ) ?? target
+        );
+    const column = columnOf(target);
+    if (!column || column === columnOf(from)) return target;
+    return (
+        column.querySelector<HTMLElement>('[data-tv-entry]') ??
+        column.querySelector<HTMLElement>('[aria-pressed="true"]') ??
+        target
+    );
+}
+
+/**
  * Up/Down: the next row in the same area, then the item in it closest to the
  * current column. With nothing further in that direction the area scrolls, so
  * text and codes below or above the last control can still be read; only Left
@@ -93,7 +117,7 @@ function moveVertically(
     candidates: HTMLElement[]
 ) {
     const region = verticalRegion(from);
-    const ahead = candidates
+    const below = candidates
         .filter((e) => !region || verticalRegion(e) === region)
         .map((e) => {
             const r = e.getBoundingClientRect();
@@ -114,6 +138,14 @@ function moveVertically(
             };
         })
         .filter((c) => c.beyond);
+    const column = columnOf(from);
+    const own = below.filter((c) => columnOf(c.e) === column);
+    // Out of a pane only towards what is above or below both panes.
+    const ahead = !column
+        ? below
+        : own.length
+          ? own
+          : below.filter((c) => !columnOf(c.e));
     if (!ahead.length) {
         const scroller = region?.matches('main') ? region : null;
         scroller?.scrollBy({ top: sign * scroller.clientHeight * 0.6 });
@@ -230,15 +262,27 @@ export function installRemote(
             const r = element.getBoundingClientRect();
             const x = r.left + r.width / 2 - rect.left - rect.width / 2;
             const y = r.top + r.height / 2 - rect.top - rect.height / 2;
-            const primary = horizontal ? x : y;
-            const secondary = horizontal ? y : x;
-            if (primary * sign <= 3) continue;
-            const distance = Math.abs(primary) + Math.abs(secondary) * 3;
+            // Sideways means starting past the current item's middle: a header
+            // stacked above it, a few pixels off centre, is not "Right".
+            const beyond =
+                sign > 0
+                    ? r.left >= rect.left + rect.width / 2
+                    : r.right <= rect.right - rect.width / 2;
+            if (!beyond) continue;
+            // Inside a pane, sideways stays on the same line.
+            const level = r.top < rect.bottom && r.bottom > rect.top;
+            const column = columnOf(from);
+            if (column && columnOf(element) === column && !level) continue;
+            // Nor does it leave for the header: only a pane or the menu.
+            if (column && !columnOf(element) && !element.closest('nav'))
+                continue;
+            const distance = Math.abs(x) + Math.abs(y) * 3;
             if (distance < score) {
                 score = distance;
                 target = element;
             }
         }
+        target = target && entry(from, target);
         target?.focus();
         target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     };

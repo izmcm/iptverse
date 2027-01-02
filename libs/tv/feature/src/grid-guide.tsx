@@ -64,7 +64,16 @@ export function GridGuide({ tv, close }: { tv: TvModel; close: () => void }) {
                 </button>
             </header>
             {categoriesOpen ? (
-                <section class="grid-categories">
+                <section
+                    class="grid-categories"
+                    onKeyDown={(event) => {
+                        // A single list: sideways stays on the category.
+                        if (event.keyCode !== 37 && event.keyCode !== 39)
+                            return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                    }}
+                >
                     <button
                         data-focus="grid-category-back"
                         onClick={() => {
