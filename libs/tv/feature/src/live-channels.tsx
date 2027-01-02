@@ -20,6 +20,7 @@ export function LiveChannels({
     return (
         <section
             class="channel-pane"
+            data-tv-column
             aria-label={
                 browse.categoriesOpen ? 'Channel categories' : 'Channels'
             }

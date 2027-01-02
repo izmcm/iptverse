@@ -37,12 +37,13 @@ export function Live({
             }}
         >
             {!overlayOpen ? <LiveChannels tv={tv} browse={browse} /> : <div />}
-            <section class="live-information">
+            <section class="live-information" data-tv-column>
                 <div class="preview-placeholder">
                     {tv.playing ? (
                         <button
                             class="preview-open"
                             data-focus="live-fullscreen"
+                            data-tv-entry
                             onClick={() => {
                                 if (tv.playing) void tv.play(tv.playing);
                             }}
@@ -64,7 +65,11 @@ export function Live({
                         }
                     </p>
                     <div class="actions">
-                        <button data-focus="live-grid-guide" onClick={openGrid}>
+                        <button
+                            data-focus="live-grid-guide"
+                            data-tv-entry
+                            onClick={openGrid}
+                        >
                             TV Guide
                         </button>
                         <button

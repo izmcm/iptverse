@@ -39,6 +39,10 @@ test('Live categories use large rows, remote Back restores category/channel focu
     const channel = page.locator('.channel').nth(1);
     await expect(channel).toBeFocused();
     const channelKey = await channel.getAttribute('data-focus');
+    // Right leaves the list sideways, never up to the category header.
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.live-information :focus')).toHaveCount(1);
+    await channel.focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('.native-player.preview')).toBeVisible();
     const src = await page
@@ -240,4 +244,41 @@ test('Live category round trip restores a scrolled channel window without starti
         .toBeGreaterThan(scroll - 120);
     expect(await page.locator('.channel').count()).toBeLessThanOrEqual(20);
     await expect(page.locator('video[src], video source')).toHaveCount(0);
+});
+
+test('Live arrows stay in their pane and cross it at a predictable item', async ({
+    page,
+}) => {
+    await start(page);
+    await addSource(page, 'xtream');
+    await nav(page, 'TV');
+    const channel = page.locator('.channel').nth(2);
+    await channel.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(
+        page.locator('[data-focus^="nav:"][aria-current="page"]')
+    ).toBeFocused();
+    await page.locator('.channel').first().focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('[data-focus="live-grid-guide"]')).toBeFocused();
+    await channel.focus();
+    await page.keyboard.press('ArrowRight');
+    const grid = page.locator('[data-focus="live-grid-guide"]');
+    await expect(grid).toBeFocused();
+    // Nothing above it in its pane: Up reaches the header, not the list.
+    await page.keyboard.press('ArrowUp');
+    await expect(page.locator('[data-focus="source-picker"]')).toBeFocused();
+    await grid.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(channel).toBeFocused();
+
+    await channel.press('Enter');
+    await page.getByRole('button', { name: 'Open fullscreen' }).click();
+    await page.locator('[data-focus="player-channels"]').click();
+    const drawer = page.getByRole('dialog', { name: 'Channel browser' });
+    await expect(drawer.locator('.channel:focus')).toHaveCount(1);
+    await page.keyboard.press('ArrowLeft');
+    await expect(drawer.locator('.channel:focus')).toHaveCount(1);
+    await page.keyboard.press('ArrowRight');
+    await expect(drawer).toBeHidden();
 });
