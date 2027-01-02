@@ -71,10 +71,10 @@ test('Xtream: source, live preview/fullscreen, movie, episode, favorites and rel
     await expect(page.locator('.poster-grid .poster-card')).toHaveCount(1);
     await nav(page, 'Search');
     await fillTvField(
-        page.getByLabel('Search this source'),
+        page.getByLabel('Search movies and series'),
         'zzzz-unavailable'
     );
-    await expect(page.locator('.poster-grid .poster-card')).toHaveCount(0);
+    await expect(page.locator('.poster-card')).toHaveCount(0);
     expect(await page.locator('video').count()).toBe(1);
 });
 test('M3U URL: groups, live playback and no fabricated series hierarchy', async ({

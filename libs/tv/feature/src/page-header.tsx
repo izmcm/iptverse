@@ -45,7 +45,9 @@ export function PageHeader({
                     {count !== undefined ? (
                         <span class="catalog-count">
                             {count}{' '}
-                            {tv.route.kind === 'live' ? 'channel' : 'title'}
+                            {tv.route.kind === 'live' && view !== 'search'
+                                ? 'channel'
+                                : 'title'}
                             {count === 1 ? '' : 's'}
                         </span>
                     ) : null}
