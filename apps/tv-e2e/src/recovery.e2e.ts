@@ -102,13 +102,15 @@ test('latest search wins, missing artwork and empty catalogs remain usable', asy
     await start(page);
     await addSource(page, 'xtream');
     await nav(page, 'Search');
-    const search = page.getByLabel('Search this source');
+    const search = page.getByLabel('Search movies and series');
     await fillTvField(search, 'star');
     await fillTvField(search, 'zzzz-no-match');
     await expect(page.locator('.poster-card')).toHaveCount(0);
     await expect(page.locator('.empty')).toBeVisible();
     await fillTvField(search, '');
-    await expect(page.locator('.poster-card')).toHaveCount(60);
+    // One page of movies plus the series that match, in their own rows.
+    await expect(page.getByRole('heading', { name: 'Movies' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Series' })).toBeVisible();
     await expect(page.locator('.poster-fallback').first()).toBeVisible();
 });
 test('confirmed VOD position survives reload and resumes on the same title', async ({

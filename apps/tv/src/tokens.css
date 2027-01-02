@@ -53,7 +53,7 @@
 
     /* Focus */
     --tv-focus-width: 5px;
-    --tv-focus-offset: 5px;
+    --tv-focus-offset: 0px;
     --tv-focus-reach: 10px;
     --tv-focus-scale: 1.06;
     --tv-selected-bar: 5px;
@@ -79,6 +79,6 @@
         --tv-row-gap: 40px;
         --tv-card-gap: 24px;
         --tv-focus-width: 3px;
-        --tv-focus-offset: 4px;
+        --tv-focus-offset: 0px;
     }
 }

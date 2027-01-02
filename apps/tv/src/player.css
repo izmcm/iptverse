@@ -21,7 +21,6 @@
     font: inherit;
 }
 
-.player-controls button:focus,
 .player-controls button:hover {
     background: rgba(255, 255, 255, 0.16);
     color: var(--tv-text);

@@ -180,14 +180,19 @@ export function Home({
 export function CatalogScreen({ tv }: { tv: TvModel }) {
     const r = tv.route;
     const list = tv.catalog.items;
+    const search = r.view === 'search';
     return (
         <>
             <div class="catalog-filters">
                 <label>
-                    Search this source
+                    {search ? 'Search movies and series' : 'Search this source'}
                     <input
                         type="search"
-                        aria-label="Search this source"
+                        aria-label={
+                            search
+                                ? 'Search movies and series'
+                                : 'Search this source'
+                        }
                         value={r.query}
                         onInput={(e) =>
                             tv.setRoute({
@@ -198,66 +203,94 @@ export function CatalogScreen({ tv }: { tv: TvModel }) {
                         }
                     />
                 </label>
-                {r.view === 'search' ? (
-                    <label>
-                        Content
-                        <TvSelect
-                            label="Content type"
-                            value={r.kind}
-                            options={[
-                                { value: 'movie', label: 'Movies' },
-                                { value: 'series', label: 'Series' },
-                                { value: 'live', label: 'Live TV' },
-                            ]}
-                            onChange={(value) =>
-                                tv.setRoute({
-                                    ...r,
-                                    kind: value as typeof r.kind,
-                                    page: 0,
-                                    category: '',
-                                })
-                            }
-                        />
-                    </label>
-                ) : null}
-                <label>
-                    Category
-                    <TvSelect
-                        label="Category"
-                        value={r.category}
-                        options={[
-                            { value: '', label: 'All categories' },
-                            ...tv.catalog.categories.map((c) => ({
-                                value: c.id,
-                                label: c.name,
-                            })),
-                        ]}
-                        onChange={(value) =>
-                            tv.setRoute({ ...r, category: value, page: 0 })
-                        }
-                    />
-                </label>
-                {r.kind === 'movie' || r.kind === 'series' ? (
-                    <CatalogOrder tv={tv} kind={r.kind} />
-                ) : null}
+                {search ? null : (
+                    <>
+                        <label>
+                            Category
+                            <TvSelect
+                                label="Category"
+                                value={r.category}
+                                options={[
+                                    { value: '', label: 'All categories' },
+                                    ...tv.catalog.categories.map((c) => ({
+                                        value: c.id,
+                                        label: c.name,
+                                    })),
+                                ]}
+                                onChange={(value) =>
+                                    tv.setRoute({
+                                        ...r,
+                                        category: value,
+                                        page: 0,
+                                    })
+                                }
+                            />
+                        </label>
+                        {r.kind === 'movie' || r.kind === 'series' ? (
+                            <CatalogOrder tv={tv} kind={r.kind} />
+                        ) : null}
+                    </>
+                )}
             </div>
-            <CatalogSortNotice tv={tv} />
-            <VirtualCollection
-                key={tv.catalogKey}
-                layout={r.kind === 'live' ? 'stations' : 'posters'}
-                items={list}
-                more={tv.hasMore}
-                busy={tv.catalogBusy}
-                error={tv.catalogError}
-                loadMore={tv.loadMore}
-                restoreKey={tv.restoreKey}
-                restoreScroll={tv.restoreScroll}
-                render={(item) => <Poster item={item} open={tv.open} />}
-            />
+            {search ? (
+                <SearchResults tv={tv} />
+            ) : (
+                <>
+                    <CatalogSortNotice tv={tv} />
+                    <VirtualCollection
+                        key={tv.catalogKey}
+                        layout={r.kind === 'live' ? 'stations' : 'posters'}
+                        items={list}
+                        more={tv.hasMore}
+                        busy={tv.catalogBusy}
+                        error={tv.catalogError}
+                        loadMore={tv.loadMore}
+                        restoreKey={tv.restoreKey}
+                        restoreScroll={tv.restoreScroll}
+                        render={(item) => <Poster item={item} open={tv.open} />}
+                    />
+                </>
+            )}
             {!tv.busy && !list.length ? (
                 <Empty>
-                    No titles in this category. Try another category or search.
+                    {search
+                        ? 'No movies or series match. Try another name.'
+                        : 'No titles in this category. Try another category or search.'}
                 </Empty>
+            ) : null}
+        </>
+    );
+}
+
+function SearchResults({ tv }: { tv: TvModel }) {
+    const { items, total } = tv.catalog;
+    const groups = [
+        ['Movies', items.filter((m) => m.kind === 'movie')],
+        ['Series', items.filter((m) => m.kind === 'series')],
+    ] as const;
+    return (
+        <>
+            {groups.map(([title, list]) =>
+                list.length ? (
+                    <section key={title}>
+                        <h2>{title}</h2>
+                        <HorizontalRail label={title}>
+                            <div class="rail" data-tv-horizontal>
+                                {list.map((item) => (
+                                    <Poster
+                                        key={item.id}
+                                        item={item}
+                                        open={tv.open}
+                                    />
+                                ))}
+                            </div>
+                        </HorizontalRail>
+                    </section>
+                ) : null
+            )}
+            {/* ponytail: one page of each; paginate per rail if typing more is not enough. */}
+            {total > items.length ? (
+                <p>Showing the first matches. Type more to narrow them down.</p>
             ) : null}
         </>
     );

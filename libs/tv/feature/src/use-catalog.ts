@@ -25,6 +25,7 @@ export function useCatalog(
         route.query,
         sort,
         ready,
+        route.view === 'search',
     ]);
     const [state, setState] = useState({
         key: '',
@@ -75,14 +76,28 @@ export function useCatalog(
         request.current = true;
         setState((s) => ({ ...s, busy: true, error: '' }));
         try {
-            const result = await current.provider.current.catalog(
-                current.route.kind,
-                current.route.category,
-                page,
-                current.route.query,
-                job.signal,
-                current.sort
-            );
+            const client = current.provider.current;
+            const ask = (kind: Route['kind']) =>
+                client.catalog(
+                    kind,
+                    current.route.category,
+                    page,
+                    current.route.query,
+                    job.signal,
+                    current.sort
+                );
+            // Search covers films and series at once: one page of each.
+            const search = current.route.view === 'search';
+            const result = search
+                ? await Promise.all([ask('movie'), ask('series')]).then(
+                      ([movies, series]) => ({
+                          ...movies,
+                          items: [...movies.items, ...series.items],
+                          total: movies.total + series.total,
+                          categories: [],
+                      })
+                  )
+                : await ask(current.route.kind);
             if (!lane.current.owns(job) || current.key !== latest.current.key)
                 return;
             const items = page ? [...previous.catalog.items] : [];
@@ -101,6 +116,7 @@ export function useCatalog(
                 busy: false,
                 error: '',
                 more:
+                    !search &&
                     progressed &&
                     result.items.length > 0 &&
                     (page + 1) * (result.pageSize || 60) < result.total,

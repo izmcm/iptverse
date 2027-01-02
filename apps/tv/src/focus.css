@@ -1,9 +1,9 @@
 /*
  * One focus language. Loaded last so it wins over component styles.
  *
- * - Focus: the violet ring, used for nothing else. Action buttons also take a
- *   violet fill; cards scale to 1.06 (transform only); list rows and dense grid
- *   cells keep their fill and show the ring.
+ * - Focus: one violet mark, never two. Buttons take a violet fill; cards scale
+ *   to 1.06 (transform only) with a ring on the artwork; list rows and dense
+ *   grid cells keep their fill and show the ring.
  * - Selected (active nav item, tab, season, category, day): a violet bar.
  * - On (Saved, favourite): a filled icon, never a border.
  * - Empty, unavailable choices: 40% and not focusable (disabled).
@@ -18,6 +18,7 @@ summary:focus,
 }
 button:focus,
 button.primary:focus {
+    outline-color: transparent;
     background: var(--tv-accent);
     color: var(--tv-on-accent);
 }
@@ -73,6 +74,7 @@ button:disabled {
 .grid-empty:focus {
     background: var(--tv-control);
     color: var(--tv-text);
+    outline-color: var(--app-focus-ring-color);
     outline-offset: -5px;
 }
 .channel:focus small,
@@ -117,6 +119,7 @@ button:disabled {
     outline-offset: var(--tv-focus-offset);
 }
 .channel-card:focus {
+    outline-color: var(--app-focus-ring-color);
     background: var(--tv-control);
     color: var(--tv-text);
 }
